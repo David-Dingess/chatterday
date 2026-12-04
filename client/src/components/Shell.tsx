@@ -4,24 +4,27 @@ import { native } from '../native';
 import { canShareScreen } from '../device';
 import type { Source } from '../native';
 import { api } from '../api';
-import { ask, GAME_NAMES, openDm, openText, send, setPrefs, toast, useStore } from '../store';
+import { ask, GAME_NAMES, openDm, openText, send, setPrefs, tableLive, toast, useStore } from '../store';
 import type { Me, Place, User } from '../types';
-import { applyVolumes, joinVoice, leaveVoice, setMuted, startAudio, startShare, stopShare, toggleDeafen } from '../voice';
+import { applyVolumes, canUseCamera, joinVoice, leaveVoice, setMuted, startAudio, startCamera, startShare, stopCamera, stopShare, toggleDeafen } from '../voice';
 import { CLUB } from '../clubhouse.gen';
 import { Chat } from './Chat';
-import { AT_COMPUTER, Hangout, PLACES } from './Clubhouse';
+import { AT_COMPUTER, floorOf, Hangout, PLACES } from './Clubhouse';
+import { goFloor } from '../basement';
 import { MusicBox, Theatre } from './Music';
-import { Stage } from './Hangout';
+import { LiveVideo, Stage } from './Hangout';
 import { SoundDock } from './Panels';
 import { later } from '../later';
+import { useBrowser } from '../browser';
 import '../devices';      // (the headset switch-over: it listens from the start, not only once Settings has been opened)
 
 // Each in a chunk of its own, fetched when first opened or once the page has settled (client/src/later.ts)
 const Board = later(() => import('./Board').then((m) => m.Board));
 const Games = later(() => import('./Games').then((m) => m.Games));
 const Arcade = later(() => import('./Arcade').then((m) => m.Arcade));
+const Browser = later(() => import('./Browser').then((m) => m.Browser));
 const Settings = later(() => import('./Settings').then((m) => m.Settings));
-import { Avatar, Icon, Modal, presenceText, SureButton } from './ui';
+import { Avatar, Icon, Modal, presenceText, Scroller, SureButton } from './ui';
 import { yardKey } from '../basement/yard';
 import { askableGame, askedAt, askToShare } from '../askshare';
 import { FxBadge, VoiceFxButton } from './VoiceFx';
@@ -79,6 +82,24 @@ const newer = (a: string, b: string) => {
   for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
   return false;
 };
+
+/** The shared browser's button, on my own row in the voice chat: one web page on the host's PC that everybody can open,
+ *  watch and drive together (client/src/components/Browser.tsx). Lit while it is open, here or for anybody. Not from outside, where its picture has no way through; and
+ *  not shown at all on a server that has none (or, to anybody but the admin, while it is switched off). */
+function BrowserButton() {
+  const b = useBrowser((st) => st.shared);
+  const open = useStore((st) => st.view.kind === 'browser');
+  const admin = useStore((st) => st.me?.role === 'admin');
+  const users = useStore((st) => st.users);
+  if (!(b.can || (b.off && admin))) return null;
+  const names = b.viewers.map((id) => users[id]?.name ?? 'someone');
+  return (
+    <button className={open || names.length ? 'on' : ''} onClick={() => useStore.setState({ view: { kind: open ? 'hangout' : 'browser' } })}
+      title={open ? 'Close the shared browser' : b.off ? 'The shared browser is switched off' : names.length ? `${names.join(', ')} ${names.length === 1 ? 'has' : 'have'} the shared browser open${b.title ? `: ${b.title}` : ''}` : 'A web browser everybody shares: watch something or read something together. Anybody can drive.'}>
+      <Icon name="globe" size={12} />
+    </button>
+  );
+}
 
 /** While you watch shared screens, the room shrinks to a small live view: on top of the chat column if chat is open,
  *  otherwise in the left panel between the lists and the player. Click it to go back to the room. */
@@ -151,7 +172,7 @@ const Where = memo(function Where() {
       {open && (
         <div className="where-list" role="menu">
           {PLACES.map(([id, icon, label]) => (
-            <button key={id} className={place === id ? 'active' : ''} onClick={() => { send({ t: 'place', place: place === id ? '' : id }); setOpen(false); }}><Icon name={icon} /> {label}</button>
+            <button key={id} className={place === id ? 'active' : ''} onClick={() => { send({ t: 'place', place: place === id ? '' : id, byHand: true }); setOpen(false); }}><Icon name={icon} /> {label}</button>
           ))}
         </div>
       )}
@@ -170,18 +191,24 @@ const Sidebar = memo(function Sidebar() {
     me: useStore((st) => st.me), users: useStore((st) => st.users), presence: useStore((st) => st.presence), channels: useStore((st) => st.channels),
     voice: useStore((st) => st.voice), unread: useStore((st) => st.unread), counts: useStore((st) => st.counts), dms: useStore((st) => st.dms),
     chat: useStore((st) => st.chat), view: { kind: useStore((st) => st.view.kind) },
-    prefs: { roomOpen: useStore((st) => st.prefs.roomOpen), userVol: useStore((st) => st.prefs.userVol), mediaVol: useStore((st) => st.prefs.mediaVol) },
+    prefs: { roomOpen: useStore((st) => st.prefs.roomOpen), dockOpen: useStore((st) => st.prefs.dockOpen), userVol: useStore((st) => st.prefs.userVol), mediaVol: useStore((st) => st.prefs.mediaVol) },
     settings: { voice: useStore((st) => st.settings.voice), appVersion: useStore((st) => st.settings.appVersion) },
   };
   // What is on the game table, in a word or two (only that: the table itself changes with every card played).
-  const gameNow = useStore((st) => { const t = st.table; return !t?.kind ? '' : t.phase === 'playing' && t.you >= 0 && t.turn.includes(t.you) ? 'Your turn' : GAME_NAMES[t.kind]; });
+  // What is going at the game tables (each game has its own): "Your turn" if it is mine at any of them, or else the
+  // games being played or waiting with somebody sat at them.
+  const gameNow = useStore((st) => {
+    const ts = Object.values(st.tables);
+    if (ts.some((t) => t.phase === 'playing' && t.you >= 0 && t.turn.includes(t.you))) return 'Your turn';
+    return ts.filter(tableLive).map((t) => GAME_NAMES[t.kind!]).join(', ');
+  });
   useStore(yardKey);                  // (mowing, smoking: said in the backyard's statuses, not in anybody's presence)
   const [, beat] = useState(0);       // "Offline · 3h ago" is brought up to date once a minute
   useEffect(() => { const t = window.setInterval(() => beat((n) => n + 1), 60_000); return () => window.clearInterval(t); }, []);
   const me = s.me!;
   const admin = me.role === 'admin';
   const textCh = s.channels.find((c) => c.kind === 'text');
-  const [voiceCh, sideCh] = s.channels.filter((c) => c.kind === 'voice');      // the voice chat, and the Game Table (the second one)
+  const [voiceCh, sideCh] = s.channels.filter((c) => c.kind === 'voice');      // the voice chat, and VC2 (the second one: the Game Table, until 2026-11-22)
   const v = s.voice;
   const inVoice = v.channelId != null;
   const roomOpen = s.prefs.roomOpen;
@@ -213,7 +240,8 @@ const Sidebar = memo(function Sidebar() {
       <div key={u.id} className={`voice-member${chatting(u) ? '' : offline ? ' out asleep' : ' out'}`}>
         <button className="member-row" disabled={!together} onClick={() => setOpen(open === u.id ? null : u.id)} title={`${u.name} — ${presenceText(p)}${u.status && !offline ? ` — ${u.status}` : ''}`}>
           <Avatar user={u} size={40} speaking={talking(u.id)} />
-          <span><b>{u.name}{chatting(u) && <FxBadge userId={u.id} me={u.id === me.id} />}{chatting(u) && p?.voice?.deafened ? <i className="quiet" title="Deafened: cannot hear or be heard"><Icon name="micoff" size={12} /><Icon name="phonesoff" size={12} /></i> : chatting(u) && p?.voice?.muted ? <i className="quiet" title="Muted"><Icon name="micoff" size={12} /></i> : null}{unreadDm(u.id) > 0 && <em className="dm-new" title="Unread private messages"><Icon name="mail" size={14} />{waiting(s.dms.find((x) => x.with === u.id)?.id)}</em>}</b><small>{offline && u.seenAt ? `Offline · ${ago(u.seenAt)}` : presenceText(p)}</small>{u.status && !offline && <small className="status">{u.status}</small>}</span>
+          <span><b>{u.name}{chatting(u) && <FxBadge userId={u.id} me={u.id === me.id} />}{chatting(u) && p?.voice?.deafened ? <i className="quiet" title="Deafened: cannot hear or be heard"><Icon name="micoff" size={12} /><Icon name="phonesoff" size={12} /></i> : chatting(u) && p?.voice?.muted ? <i className="quiet" title="Muted"><Icon name="micoff" size={12} /></i> : null}{unreadDm(u.id) > 0 && <em className="dm-new" title="Unread private messages"><Icon name="mail" size={14} />{waiting(s.dms.find((x) => x.with === u.id)?.id)}</em>}</b><Scroller text={offline && u.seenAt ? `Offline · ${ago(u.seenAt)}` : presenceText(p)} />{u.status && !offline && <Scroller className="status" text={u.status} />}</span>
+          {chatting(u) && p?.voice?.camera && <span title={`${u.name}'s camera is on`}><Icon name="video" /></span>}
           {p?.voice?.sharing && <Icon name="screen" />}
         </button>
         {u.id !== me.id && (
@@ -230,6 +258,17 @@ const Sidebar = memo(function Sidebar() {
               <SureButton className="kick" ask="Kick?" title={`Take ${u.name} out of the voice chat`}
                 onSure={() => void api('/admin/kick-voice', { userId: u.id }).then(() => toast(`${u.name} is out of the voice chat.`)).catch((e) => toast(e.message))}><Icon name="close" size={12} /></SureButton>
             )}
+          </span>
+        )}
+        {/* my own row, in a voice chat (and only there): the soundboard, the games and the shared Browser, each a small
+            button (the size of the buttons beside everybody else) that opens it and shuts it again. With the middle of the window put away, the soundboard brings it back. */}
+        {u.id === me.id && chatting(u) && (
+          <span className="member-tools mine">
+            <button className={boardOpen ? 'on' : ''} title={boardOpen ? 'Close the soundboard' : 'Soundboard: everyone in your voice chat hears what you press'}
+              onClick={() => setPrefs(middleHidden ? { roomOpen: true, dockOpen: true } : { dockOpen: !s.prefs.dockOpen })}><Icon name="loud" size={12} /></button>
+            <button className={gameNow === 'Your turn' ? 'waiting' : s.view.kind === 'games' || gameNow ? 'on' : ''} onClick={() => useStore.setState({ view: { kind: s.view.kind === 'games' ? 'hangout' : 'games' } })}
+              title={s.view.kind === 'games' ? 'Close the games' : gameNow === 'Your turn' ? 'It is your turn at the game table' : gameNow ? `Games. Going now: ${gameNow}` : 'Games: cards, mahjong and board games at the game table. Anybody can play or watch.'}><Icon name="gamepad" size={12} /></button>
+            <BrowserButton />
           </span>
         )}
         {tidy === u.id && me.role === 'admin' && (
@@ -255,6 +294,19 @@ const Sidebar = memo(function Sidebar() {
     if (v === null) return;
     try { const r = await api<{ me: Me }>('/profile', { status: v }); useStore.setState({ me: r.me }); } catch (e: any) { toast(e.message); }
   };
+  // Who has my camera open (as for my screen: nobody looks at either without my being able to see that they are).
+  const lookers = v.camera ? people.filter((u) => u.id !== me.id && chatting(u) && s.presence[u.id].voice!.seeing?.includes(me.id)).map((u) => u.name) : [];
+  const pictures = v.screens.length + v.cams.length;
+  // (the soundboard sits under the middle of the window: with that put away, it is not showing whatever its switch says)
+  const middleHidden = !roomOpen && s.view.kind === 'hangout';
+  const boardOpen = s.prefs.dockOpen && !middleHidden;
+  // Away from the hangout room: the button takes me home (the room, shown large, does the trip: see goFloor).
+  const away = floorOf(s.presence[me.id]) !== '';
+  const goHome = () => {
+    if (!roomOpen) setPrefs({ roomOpen: true });
+    if (s.view.kind !== 'hangout') useStore.setState({ view: { kind: 'hangout' } });
+    goFloor.setState({ to: '', home: true });
+  };
   const share = () => {
     if (v.sharing) return void stopShare();
     if (native) useStore.setState({ picker: true }); else void startShare();
@@ -263,41 +315,49 @@ const Sidebar = memo(function Sidebar() {
   return (
     <nav className="sidebar">
       <div className="channels">
+        {/* the buttons, two to a row: Hangout | Text Chat, Voice Chat | VC2 (an odd one left over at the end gets a row to itself).
+            VC2 is there only once it has a purpose: for somebody in a voice chat (who may want to go off with part of the
+            party), and for everybody while anybody is in it. The soundboard, the games and the Browser are on my own row. */}
+        <div className="chan-grid">
+        {/* Anywhere but the hangout room itself (a basement, outdoors, a bus stop's scene), it is Go Home: the room goes
+            dark as on the stairs and I am back in the hangout room at the top of the stairs. */}
+        {away ? (
+          <button className="chan" onClick={goHome} title="Back to the hangout room, at the top of the stairs">
+            <span className="glyph"><Icon name="home" /></span><span className="name">Go Home</span>
+          </button>
+        ) : (
         <button className={`chan${roomOpen ? ' active' : ''}`} onClick={() => setPrefs({ roomOpen: !roomOpen })} title={s.view.kind !== 'hangout' ? (roomOpen ? 'Hide the small view of the room' : 'Show the small view of the room') : roomOpen ? 'Hide the room, where-are-you and the soundboard' : 'Show the room'}>
-          <span className="glyph"><Icon name="home" /></span>Hangout
+          <span className="glyph"><Icon name="home" /></span><span className="name">Hangout</span>
         </button>
+        )}
         {textCh && (
           <button className={`chan${s.chat === textCh.id ? ' active' : ''}`} onClick={() => void openText(textCh.id)} title={s.chat === textCh.id ? 'Close the chat' : 'Open the chat'}>
-            <span className="glyph">#</span>Text Chat{unread > 0 && <em title={unread === 2 ? 'Unread, and you were mentioned' : 'Unread messages'}>{unread === 2 ? '@ ' : ''}{waiting(textCh.id)}</em>}
+            <span className="glyph">#</span><span className="name">Text<span className="rest"> Chat</span></span>{unread > 0 && <em title={unread === 2 ? 'Unread, and you were mentioned' : 'Unread messages'}>{unread === 2 ? '@ ' : ''}{waiting(textCh.id)}</em>}
           </button>
         )}
-        <div className="chan-pair">
           {voiceCh && (
             <button className={`chan${v.channelId === voiceCh.id ? ' active' : ''}`} disabled={!s.settings.voice || v.connecting} onClick={() => { if (v.channelId !== voiceCh.id) void joinVoice(voiceCh.id); }}
               title={!s.settings.voice ? 'Voice is not running on the server' : v.channelId === voiceCh.id ? 'You are in the voice chat' : inVoice ? 'Move over to the voice chat' : 'Join the voice chat'}>
-              <span className="glyph"><Icon name="speaker" /></span><span>Voice<span className="rest"> Chat</span></span>
+              <span className="glyph"><Icon name="speaker" /></span><span className="name">Voice<span className="rest"> Chat</span></span>
             </button>
           )}
-          {sideCh && (
+          {sideCh && (inVoice || people.some(inSide)) && (
             <button className={`chan${v.channelId === sideCh.id ? ' active' : ''}`} disabled={!s.settings.voice || v.connecting} onClick={() => { if (v.channelId !== sideCh.id) void joinVoice(sideCh.id); }}
-              title={!s.settings.voice ? 'Voice is not running on the server' : v.channelId === sideCh.id ? 'You are in the Game Table voice chat' : 'A second voice chat, at the table: for whoever is playing a game, or off doing something else'}>
-              <span className="glyph"><Icon name="speaker" /></span><span>Game<span className="rest"> Table</span></span>
+              title={!s.settings.voice ? 'Voice is not running on the server' : v.channelId === sideCh.id ? 'You are in VC2, the second voice chat' : inVoice ? 'Move over to VC2, the second voice chat' : 'A second voice chat: for whoever is playing a game, or off doing something else'}>
+              <span className="glyph"><Icon name="speaker" /></span><span className="name">VC2</span>
             </button>
           )}
-        </div>
-        <button className={`chan${s.view.kind === 'games' ? ' active' : ''}`} onClick={() => useStore.setState({ view: { kind: s.view.kind === 'games' ? 'hangout' : 'games' } })}
-          title={s.view.kind === 'games' ? 'Back to the room' : 'Cards, mahjong and board games at the game table. Anybody can play or watch.'}>
-          <span className="glyph"><Icon name="gamepad" /></span>Play Games{gameNow && <em title="What is on the game table">{gameNow}</em>}
-        </button>
-        {v.screens.length > 0 && (
-          <button className={`chan${s.view.kind === 'stage' ? ' active' : ''}`} onClick={() => useStore.setState({ view: { kind: s.view.kind === 'stage' ? 'hangout' : 'stage' } })}>
-            <span className="glyph"><Icon name="screen" /></span>Screens<em>{v.screens.length}</em>
+        {pictures > 0 && (
+          <button className={`chan wide${s.view.kind === 'stage' ? ' active' : ''}`} onClick={() => useStore.setState({ view: { kind: s.view.kind === 'stage' ? 'hangout' : 'stage' } })}
+            title={s.view.kind === 'stage' ? 'Back to the room' : 'Watch the shared screens and cameras in your voice chat'}>
+            <span className="glyph"><Icon name={v.screens.length ? 'screen' : 'video'} /></span><span className="name">{!v.cams.length ? 'Screens' : !v.screens.length ? 'Cameras' : 'Screens + Cams'}</span><em>{pictures}</em>
           </button>
         )}
+        </div>
         <h3>In Chat</h3>
         {people.filter((u) => chatting(u) && !inSide(u)).map(member)}
         {!people.some((u) => chatting(u) && !inSide(u)) && <p className="empty">Nobody yet.</p>}
-        {people.some(inSide) && <h3>Game Table</h3>}
+        {people.some(inSide) && <h3>VC2</h3>}
         {people.filter(inSide).map(member)}
         <h3>Not in Chat</h3>
         {people.filter((u) => !chatting(u)).map(member)}
@@ -310,18 +370,27 @@ const Sidebar = memo(function Sidebar() {
         <div className="voicebar">
           <div className="voicebar-title">
             <span className={v.connecting ? 'pulse' : 'live'} />
-            <b>{v.connecting ? 'Connecting…' : inSideRoom ? 'At the Game Table' : 'In voice chat'}</b>
+            <b>{v.connecting ? 'Connecting…' : inSideRoom ? 'In VC2' : 'In voice chat'}</b>
             <button className="hangup" title="Leave the voice chat" onClick={() => void leaveVoice()}><Icon name="hangup" />Leave</button>
           </div>
           {v.audioBlocked && <button className="primary" onClick={() => void startAudio()}>Tap to hear everyone</button>}
           {v.micError && <small className="error">{v.micError}</small>}
           {v.talkingMuted && <small className="muted-note">You are talking, but your mic is muted.</small>}
           {v.sharing && <small className="watchers" title="Who has your screen open"><Icon name="eye" size={12} /> {watchers.length ? `${watchers.join(', ')} watching` : 'Nobody is watching yet'}</small>}
+          {/* my own camera, small, for as long as it is on: nobody is ever on camera without seeing that they are */}
+          {v.camera && (
+            <button className="cam-self" title="Your camera is on: this is what the others see (mirrored for you only). Click to open the screens and cameras." onClick={() => useStore.setState({ view: { kind: 'stage' } })}>
+              <LiveVideo userId={me.id} kind="cam" />
+              <span><b>Your camera is on</b><small><Icon name="eye" size={12} /> {lookers.length ? `${lookers.join(', ')} can see you` : 'Nobody has it open yet'}</small></span>
+            </button>
+          )}
           <div className="voicebar-buttons">
             <button className={`${v.muted ? 'on' : ''}${v.gated && !v.muted ? ' gated' : ''}${v.talkingMuted ? ' nudge' : ''}`} title={v.muted ? 'Unmute' : v.gated ? 'Mute (the noise gate is holding your mic shut: you are below your line)' : 'Mute'} onClick={() => void setMuted(!v.muted)}><Icon name={v.muted ? 'micoff' : 'mic'} /></button>
             <button className={v.deafened ? 'on' : ''} title={v.deafened ? 'Undeafen' : 'Deafen'} onClick={() => void toggleDeafen()}><Icon name={v.deafened ? 'phonesoff' : 'phones'} /></button>
             {/* (not where the browser cannot share a screen at all: an iPad) */}
             {(v.sharing || canShareScreen()) && <button className={v.sharing ? 'on' : ''} title={v.sharing ? 'Stop sharing' : 'Share your screen'} onClick={share}><Icon name="screen" /></button>}
+            {/* (not where the page cannot open a camera at all: a browser on a plain http address) */}
+            {inVoice && (v.camera || canUseCamera()) && <button className={v.camera ? 'on' : ''} title={v.camera ? 'Turn your camera off' : 'Turn your camera on'} onClick={() => void (v.camera ? stopCamera() : startCamera())}><Icon name="video" /></button>}
             {inVoice && <VoiceFxButton />}
           </div>
         </div>
@@ -598,7 +667,8 @@ export function Shell() {
         {showMain && <div className="main-row" ref={row}>
           <div className="main-view">
             <Suspense fallback={null}>
-              {view.kind === 'stage' ? <Stage /> : view.kind === 'theatre' ? <Theatre /> : view.kind === 'board' ? <Board /> : view.kind === 'games' ? <Games /> : view.kind === 'arcade' ? <Arcade /> : <Hangout />}
+              {view.kind === 'stage' ? <Stage /> : view.kind === 'theatre' ? <Theatre /> : view.kind === 'board' ? <Board /> : view.kind === 'games' ? <Games /> : view.kind === 'arcade' ? <Arcade /> : view.kind === 'browser' ? <Browser /> : <Hangout />}
+
             </Suspense>
           </div>
           <SoundDock />

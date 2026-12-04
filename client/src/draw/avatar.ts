@@ -20,7 +20,13 @@ const blank = () => new Cv(FW, FH, UP);
 
 // drink: a drink held at the chest x2 (breathing), lifted for a sip x2. The drink itself is laid on by the app (see
 // marksOf for where). drink_sit: the same four, sitting.
-export const SPRITE_ROWS = ['walk_down', 'walk_left', 'walk_right', 'walk_up', 'idle', 'sit_front', 'sit_side', 'sit_back', 'gaming', 'sleep', 'gaming_back', 'dance', 'cheer', 'reach', 'punch', 'floored', 'drink', 'drink_sit', 'sweep', 'call', 'roast', 'roast_side', 'roast_back'] as const;
+// read: sat facing us, a book held up under the chin in both fists x2 (breathing), turning a page: the right fist at the
+// top corner lifting it, then the page over the top and the left fist up to take it. scroll: sat facing us, a phone in
+// both fists at the chest, its black back to us, x2 (breathing), the thumb flicking it on x2.
+// aim_front, aim_side, aim_back: walking (the walk rows' four frames, without the bob) with no arms: somebody holding a
+// gun, whose arms the app draws to fit it (aimArms, below). aim_sit: sat, the same, facing us, side on (facing left),
+// from behind, and facing us again.
+export const SPRITE_ROWS = ['walk_down', 'walk_left', 'walk_right', 'walk_up', 'idle', 'sit_front', 'sit_side', 'sit_back', 'gaming', 'sleep', 'gaming_back', 'dance', 'cheer', 'reach', 'punch', 'floored', 'drink', 'drink_sit', 'sweep', 'call', 'roast', 'roast_side', 'roast_back', 'aim_front', 'aim_side', 'aim_back', 'aim_sit', 'read', 'scroll'] as const;
 export type SpriteRow = (typeof SPRITE_ROWS)[number];
 
 const EYE: RGB = [38, 28, 46];
@@ -77,6 +83,13 @@ const texTwist: Pattern = (dx, dy, c, m) => { const k = pm(dx + (pm(dy, 4) >= 2 
 // Waves brushed into a short cut: short dark arcs, each row set off from the last.
 const texWaves: Pattern = (dx, dy, c, m) => (pm(dx + pm(dy, 2) * 2, 4) < 2 && pm(dy, 2) === 0 ? m.lo : pm(dx + 1, 4) < 2 && pm(dy, 2) === 1 ? mix(c, m.hi, 0.35) : c);
 
+// ── the hussar jacket: a red coat frogged across the chest with gold cord, brass buttons down the middle, a braided
+//    collar with a white stock above it, a gold belt and gold cuffs. The gold is the second colour if one was picked. ──
+const HUSSAR_GOLD = rgb('#e3b54a');
+const STOCK_WHITE = rgb('#f4f1ea');
+/** The braid at the end of the sleeve: counted from the shoulder, whichever way the arm points. */
+const hussarCuff = (gold: RGB): Pattern => (_dx, dy, col) => (dy === 5 || dy === -4 ? gold : dy === 6 || dy === -5 ? mix(gold, SHADE, 0.25) : col);
+
 // ───────────────────────── a person ─────────────────────────
 // What the drawing works from. tw is half the torso width, leg the leg length in dots (the only height control).
 
@@ -100,6 +113,8 @@ export type Person = {
     /** The same for an arm hanging at the side: 9 rows from the shoulder, 3 dots across; only what is bare is inked. */
     armF?: readonly [readonly string[], readonly string[]]; armB?: readonly [readonly string[], readonly string[]]; armS?: readonly string[] };
   hatOffInBed?: boolean;                  // stiff hats come off for sleeping
+  narrowHead?: boolean;                   // a head two dots narrower from the front and behind (Cam's)
+  temples?: Mat;                          // hair this colour at the temples: going grey there first
   shirtNo?: number;                       // a jersey's number, when it is somebody's own (otherwise worked out from their colour)
   shirtNoCol?: RGB;                       // the colour of that number, when it is not the trim's
   earring?: RGB;                          // the metal of their earrings, when not gold
@@ -1800,6 +1815,11 @@ const HATS: Record<string, Hat> = {
     f: { crown: [[1, 8, 11], [1, 14, 17], [2, 7, 18], [3, 7, 18], [4, 6, 19], [5, 6, 19], [6, 6, 19]], brim: [[7, 0, 25], [8, 1, 24]] },
     s: { crown: [[1, 9, 18], [2, 8, 19], [3, 8, 19], [4, 7, 20], [5, 7, 20], [6, 7, 20]], brim: [[7, 0, 25], [8, 1, 24]] },
   },
+  sombrero: {                       // a tall straw crown banded red and green, a brim out past both shoulders
+    covers: true,
+    f: { crown: [[0, 11, 14], [1, 10, 15], [2, 10, 15], [3, 9, 16], [4, 9, 16], [5, 8, 17], [6, 8, 17]], brim: [[7, 0, 25], [8, 0, 25], [9, 1, 24]] },
+    s: { crown: [[0, 12, 15], [1, 11, 16], [2, 11, 16], [3, 10, 17], [4, 10, 17], [5, 9, 18], [6, 9, 18]], brim: [[7, 0, 25], [8, 0, 25], [9, 1, 24]] },
+  },
   tophat: {
     covers: true,
     f: { crown: span(7, 0, 7, 18), brim: [[7, 3, 22], [8, 3, 22]] },
@@ -2136,6 +2156,11 @@ function drawHat(c: Cv, p: Person, view: 'f' | 's' | 'b', y1 = 99) {
   } else if (kind === 'cowboy') {
     c.part(sp.brim, dark, 't', 'b');
     for (const [y, a, b] of sp.crown) if (y === 6) c.rect(a, y, b, y, mix(m.lo, SHADE, 0.55));   // the band
+  } else if (kind === 'sombrero') {
+    c.part(sp.brim, m, 't', 'b');
+    for (const [y, a, b] of sp.crown) if (y === 5 || y === 6) c.rect(a, y, b, y, rgb(y === 5 ? '#e5282d' : '#3fbf63'));
+    const edge = sp.brim[sp.brim.length - 1];
+    if (edge) for (let x = edge[1] + 1; x < edge[2]; x += 2) c.px(x, edge[0], rgb('#e5282d'));      // the zig-zag round the brim
   } else if (kind === 'tophat') {
     c.part(sp.brim, dark, 't', 'b');
     const band = m.base[0] + m.base[1] + m.base[2] < 380 ? mix(m.base, WHITE, 0.7) : mix(m.base, SHADE, 0.7);
@@ -2509,7 +2534,7 @@ function headsetBand(c: Cv, p: Person) {
 /** With the gaming headset on, headphones worn as a hat come off: two pairs would be one too many. */
 const forHeadset = (p: Person, headset: boolean): Person => (headset && p.hat === 'headphones' ? { ...p, hat: null } : p);
 /** Hats nobody would sleep in: tall, stiff or wired. The soft ones (a beanie, a bandana, a head covering) stay on. */
-const OFF_IN_BED = ['tophat', 'cowboy', 'fedora', 'wizard', 'hardhat', 'chef', 'crown', 'party', 'propeller', 'pirate', 'visor', 'headphones', 'halo'];
+const OFF_IN_BED = ['tophat', 'cowboy', 'sombrero', 'fedora', 'wizard', 'hardhat', 'chef', 'crown', 'party', 'propeller', 'pirate', 'visor', 'headphones', 'halo'];
 
 // `awake: false` is somebody in bed: glasses and face mask are off, and long hair is tucked under the covers.
 function headFront(p0: Person, eyes = 'open', headset = false, awake = true): Cv {
@@ -2858,7 +2883,7 @@ function torsoFront(c: Cv, p: Person, top: number, hip: number, back: boolean, s
     } else {
       t.rect(CX - 2, top, CX + 1, top, sk.lo);
       t.rect(CX - 4, top, CX - 3, top, mat.lo); t.rect(CX + 2, top, CX + 3, top, mat.lo);
-      for (const y of [top + 1, top + 2, top + 3]) { t.px(CX - 2, y, mat.hi); t.px(CX + 1, y, mat.hi); }   // drawstrings
+      for (const y of [top + 1, top + 2, top + 3]) { t.px(CX - 2, y, mat.hi); t.px(CX + 1, y, mat.hi); }   // drawstrings (short ones over a big logo)
       t.rect(CX - 5, hip - 3, CX + 4, hip - 3, mat.lo);                       // the pocket
       t.px(CX - 5, hip - 2, mat.lo); t.px(CX + 4, hip - 2, mat.lo);
     }
@@ -2874,6 +2899,17 @@ function torsoFront(c: Cv, p: Person, top: number, hip: number, back: boolean, s
     t.rect(CX - 2, top + (back ? 0 : 1), CX + 1, top + (back ? 0 : 1), mat.hi);
     t.rect(x0 + 1, hip, x1 - 1, hip, mat.lo);
     for (let x = x0 + 1; x < x1; x += 2) t.px(x, hip - 1, mat.lo);
+  } else if (kind === 'quarterzip') {                                         // a stand-up collar, zipped a little way down the chest
+    if (back) { t.rect(CX - 3, top - 1, CX + 2, top - 1, mat.base); t.rect(CX - 3, top, CX + 2, top, mat.lo); }
+    else {
+      const zip = p.top2;
+      t.rect(CX - 3, top - 1, CX - 2, top - 1, mat.base); t.rect(CX + 1, top - 1, CX + 2, top - 1, mat.base);
+      t.rect(CX - 3, top, CX - 2, top, mat.hi); t.rect(CX + 1, top, CX + 2, top, mat.hi);
+      t.rect(CX - 1, top, CX, top, sk.lo);
+      for (let y = top + 1; y <= top + 4; y++) { t.px(CX - 1, y, zip); t.px(CX, y, mat.lo); }
+      t.px(CX - 2, top + 1, mix(zip, WHITE, 0.4));                            // the pull
+    }
+    t.rect(x0 + 1, hip, x1 - 1, hip, mat.lo);
   } else if (kind === 'turtleneck') {                                         // the collar comes up over the neck
     t.rect(CX - 3, top - 1, CX + 2, top - 1, mat.base);
     t.px(CX - 3, top - 1, mat.hi);
@@ -2893,6 +2929,26 @@ function torsoFront(c: Cv, p: Person, top: number, hip: number, back: boolean, s
       const hem: Span[] = range(1, 6).map((i) => [hip + i, x0 - (i >= 3 ? 1 : 0), x1 + (i >= 3 ? 1 : 0)] as Span);
       t.part(hem, mat, '', 'rb', [CX, top]);
     }
+  } else if (kind === 'hussar') {                                             // frogging across the chest, buttons, a collar and stock
+    const gold = p.trim[0], dark = mix(gold, SHADE, 0.3), brass = mix(gold, WHITE, 0.35);
+    if (back) {
+      t.rect(CX - 3, top, CX + 2, top, gold);                                 // the collar's braid
+      t.rect(CX - 3, top - 1, CX + 2, top - 1, STOCK_WHITE);
+      for (const y of [top + 3, top + 5]) { t.px(CX - 2, y, dark); t.px(CX + 1, y, dark); }   // braid knots on the back seams
+    } else {
+      t.rect(CX - 3, top - 1, CX + 2, top - 1, STOCK_WHITE);                  // the white stock up the neck
+      t.px(CX - 3, top - 1, gold); t.px(CX + 2, top - 1, gold);              // the collar standing up either side of it
+      t.rect(CX - 1, top, CX, top, STOCK_WHITE);
+      t.px(CX - 2, top, gold); t.px(CX + 1, top, gold);
+      for (let y = top + 2; y <= hip - 2; y += 2) {                           // rows of cord, each ending in a loop
+        const w = y - top >= 6 ? 3 : 4;
+        t.rect(CX - 1 - w, y, CX - 2, y, gold); t.rect(CX + 1, y, CX + w, y, gold);
+        t.px(CX - 1 - w, y + 1, dark); t.px(CX + w, y + 1, dark);
+        t.px(CX - 1, y, brass); t.px(CX, y, mix(brass, SHADE, 0.2));          // a button between them
+      }
+    }
+    t.rect(x0 + 1, hip, x1 - 1, hip, gold);                                   // the belt
+    if (!back) t.rect(CX - 1, hip, CX, hip, dark);
   } else if (kind === 'crop') {                                               // short in the body: skin shows above the waist
     if (!back) t.rect(CX - 2, top, CX + 1, top, sk.lo);
     for (let y = hip - 2; y <= hip; y++) { t.clear(x0, y); t.clear(x1, y); }
@@ -3024,8 +3080,8 @@ function armUp(c: Cv, p: Person, x0: number, top: number, art: readonly string[]
   c.px(hx < CX ? hx - 1 : hx + 3, top - 8, p.skin.base);                      // a thumb
 }
 
-type Arm = 'down' | 'up' | 'wave' | 'type' | 'hold' | 'drink';      // (drink: nothing here; frameDrink draws that arm itself, over the head)
-type FrontOpts = { y0?: number; lift?: [number, number]; arms?: [Arm, Arm]; armDy?: [number, number]; sit?: boolean; back?: boolean; legs?: boolean };
+type Arm = 'down' | 'up' | 'wave' | 'type' | 'hold' | 'drink' | 'none';      // (drink: nothing here; frameDrink draws that arm itself, over the head)
+type FrontOpts = { pad?: boolean; y0?: number; lift?: [number, number]; arms?: [Arm, Arm]; armDy?: [number, number]; sit?: boolean; back?: boolean; legs?: boolean };
 
 /** Where the torso sits in a front or back view: the y of its top row and of the hips. */
 function frontLevels(p: Person, o: FrontOpts): [number, number] {
@@ -3185,20 +3241,33 @@ function bodyFront(c: Cv, p: Person, o: FrontOpts): number {
         c.part(span(ax, top + 1 + p.sleeve, top + 6, ax + 2), sk, 'l', 'rb');
         inkArm(c, span(ax, top + 1, top + 6, ax + 2), p.sleeve, armInkOf(p, back, side));
       }
-      if (back) continue;
+      if (back) {
+        // From behind the forearms are out of sight in front of the body: the elbow shows, bent in a dot, two rows
+        // below the upper arm, so the arm has its weight (arms thickened: 2026-11-22).
+        const ex = side === 0 ? ax + 1 : ax - 1, ee = p.sleeve >= 7 ? p.arm : sk;
+        c.part([[top + 6, ax, ax + 2], [top + 7, ex, ex + 2]], ee, side === 0 ? 'l' : '', 'rb');
+        continue;
+      }
       {
         // The forearm, in across the body from the elbow to the hand on the controller or the laptop. (Without it the
         // upper arm stops at the elbow and the hand is by itself: armless, with a ball where each hand should be. The
         // typing hands were drawn that way until 2026-11-18.)
+        // Each step is two rows deep, so the forearm is as thick as the upper arm (it was one row: thin. 2026-11-22).
         const hx = side === 0 ? CX - 8 : CX + 5;                              // the forearm's left-hand column where it reaches the hand
         const fore = p.sleeve >= 7 ? p.arm : sk;
+        const rows = new Map<number, [number, number]>();
         for (let i = 0; i < 3; i++) {
           const fx = round(ax + (hx - ax) * (i + 1) / 3);
-          c.part([[top + 6 + i + dy, fx, fx + 2]], fore, i === 0 ? 't' : '', i === 2 ? 'b' : '');
+          for (const y of [top + 6 + i + dy, top + 7 + i + dy]) { const r = rows.get(y); rows.set(y, r ? [Math.min(r[0], fx), Math.max(r[1], fx + 2)] : [fx, fx + 2]); }
+        }
+        const rws = [...rows].sort((a, b) => a[0] - b[0]).map(([y, [a, b]]) => [y, a, b] as Span);
+        c.part(rws, fore, 't', 'b');
+        for (let i = 0; i < 3; i++) {
+          const fx = round(ax + (hx - ax) * (i + 1) / 3);
           const art = armInkOf(p, false, side);
           if (art && fore === sk) inkSpots(c, [0, 1, 2].map((j) => [fx + j, top + 6 + i + dy, art[4 + i][j]] as const));   // inked, a step at a time from the elbow
-          if (fore !== sk) c.px(fx + (side === 0 ? 2 : 0), top + 6 + i + dy, fore.lo);   // a sleeve the colour of the shirt: its lower edge, so it shows against the body
         }
+        if (fore !== sk) for (const [y, a, b] of rws) c.px(side === 0 ? b : a, y, fore.lo);   // a sleeve the colour of the shirt: its edge, so it shows against the body
       }
       if (mode === 'type') {                                                  // the hand on the keyboard's edge, at the end of the forearm
         const hx = side === 0 ? CX - 8 : CX + 6;
@@ -3207,7 +3276,7 @@ function bodyFront(c: Cv, p: Person, o: FrontOpts): number {
       }
     }
   }
-  if (arms.includes('hold') && !back) {                                        // a controller in both hands
+  if (arms.includes('hold') && !back && o.pad !== false) {                    // a controller in both hands
     const y = top + 7;
     c.part([[y, CX - 5, CX + 4], [y + 1, CX - 6, CX + 5], [y + 2, CX - 6, CX + 5]], HEADSET, 't', 'b');
     c.px(CX - 4, y + 1, [200, 200, 214]); c.px(CX + 3, y + 1, p.accent); c.px(CX + 2, y + 2, [120, 200, 255]);
@@ -3337,9 +3406,16 @@ function bodySide(c: Cv, p: Person, o: SideOpts): number {
   }
   if (kind === 'sweater') { c.rect(CX - 3, top, CX, top, mat.hi); c.rect(x0, tb, x1, tb, mat.lo); }
   if (kind === 'turtleneck') { c.rect(CX - 3, top - 1, CX + 1, top - 1, mat.base); c.rect(CX - 3, top, CX + 1, top, mat.lo); }
+  if (kind === 'quarterzip') { c.rect(CX - 1, top - 1, CX + 1, top - 1, mat.base); c.rect(CX - 3, top, CX + 1, top, mat.lo); c.px(CX - 3, top + 1, p.top2); c.rect(x0, tb, x1, tb, mat.lo); }
   if (kind === 'vest' || kind === 'blazer') { c.rect(CX - 3, top, CX, top, under.hi); c.px(x0, top + 1, under.base); c.px(x0, top + 2, under.base); }
   if (kind === 'cardigan') { for (let y = top + 1; y <= tb; y++) c.px(x0, y, under.base); c.rect(x0 + 1, tb, x1, tb, mat.lo); }
   if (kind === 'jersey') { c.rect(CX - 3, top, CX, top, p.top2); for (let y = top + 2; y <= tb; y++) c.px(CX + 3, y, p.top2); }
+  if (kind === 'hussar') {                                                    // the collar and stock, frogging on the front edge, the belt
+    c.rect(CX - 3, top - 1, CX + 1, top - 1, STOCK_WHITE); c.rect(CX - 3, top, CX, top, p.trim[0]);
+    for (let y = top + 2; y <= tb - 2; y += 2) c.rect(x0, y, x0 + 2, y, p.trim[0]);
+    c.rect(x0, tb, x1, tb, p.trim[0]);
+  }
+
   if (kind === 'crop') { c.part(span(x0, tb - 2, tb + 1, x1), sk, '', 'rb'); c.rect(x0, tb - 3, x1, tb - 3, mat.lo); }
   if (kind === 'overalls') {
     c.part(span(x0, top + 6, tb + 1, x1), p.top, '', 'rb', [CX, top]);
@@ -3415,14 +3491,15 @@ function bodySide(c: Cv, p: Person, o: SideOpts): number {
     const fy = top + 5 + armDy;
     const fore = sl >= 7 ? p.arm : sk;
     const reach = arm === 'type' ? 8 : 7;
-    c.part([[fy, ax0 - reach + 2, ax1], [fy + 1, ax0 - reach + 2, ax1]], fore, 't', 'b');
+    const deep = sit ? 3 : 2;                                                 // sat (at a desk, with a controller): three rows thick (2026-11-22)
+    c.part(range(0, deep).map((j) => [fy + j, ax0 - reach + 2, ax1] as Span), fore, 't', 'b');
     const art = p.ink?.armS;
     if (art && fore === sk) {                                                 // the forearm reaching forward: inked outward from the elbow
       const spots: [number, number, string][] = [];
       for (let k = 0; k < 3; k++) for (let j = 0; j < 2; j++) spots.push([ax0 - 1 - k, fy + j, art[4 + k][j]]);
       inkSpots(c, spots);
     }
-    c.rect(ax0 - reach, fy, ax0 - reach + 1, fy + 1, sk.base); c.px(ax0 - reach, fy + 1, sk.lo);
+    c.rect(ax0 - reach, fy, ax0 - reach + 1, fy + deep - 1, sk.base); c.px(ax0 - reach, fy + deep - 1, sk.lo);
     if (arm === 'hold') {
       c.part([[fy - 1, ax0 - reach - 2, ax0 - reach], [fy, ax0 - reach - 3, ax0 - reach - 1], [fy + 1, ax0 - reach - 3, ax0 - reach - 1], [fy + 2, ax0 - reach - 2, ax0 - reach - 1]], HEADSET, 't', 'b');
       c.px(ax0 - reach - 2, fy, p.accent);
@@ -3439,8 +3516,33 @@ function head(p: Person, key: string, make: () => Cv): Cv {
   let mine = HEADS.get(p);
   if (!mine) { mine = new Map(); HEADS.set(p, mine); }
   let cv = mine.get(key);
-  if (!cv) { cv = make(); mine.set(key, cv); }
+  if (!cv) { cv = finishHead(p, key === 'bed' ? 'f' : key[0], make()); mine.set(key, cv); }
   return cv;
+}
+
+/** What a head's drawing does not know about: grey temples, and a narrower skull. `view` is f, b or s. */
+function finishHead(p: Person, view: string, c: Cv): Cv {
+  if (p.temples) {
+    const h = p.hair, g = p.temples, swap: [RGB, RGB][] = [[h.hi, g.hi], [h.base, g.base], [h.lo, g.lo]];
+    const at = (x: number, y: number) => view === 's' ? y >= 9 && y <= 13 && x >= 11 && x <= 14 : y >= 8 && y <= 14 && (x <= 5 || x >= 20);
+    for (let y = 8; y <= 14; y++) for (let x = 0; x < c.w; x++) {
+      if (!at(x, y)) continue;
+      const cur = c.get(x, y);
+      const to = cur && swap.find(([from]) => from[0] === cur[0] && from[1] === cur[1] && from[2] === cur[2]);
+      if (to) c.px(x, y, to[1]);
+    }
+  }
+  if (p.narrowHead && view !== 's') {
+    // Each side moves a dot in towards the middle, losing the column between the eye and the ear: 18 dots across become 16.
+    const n = new Cv(c.w, c.h, c.up);
+    for (let y = -c.up; y < c.h; y++) for (let x = 0; x < c.w; x++) {
+      const from = x <= 5 ? x - 1 : x >= c.w - 6 ? x + 1 : x;
+      const col = c.get(from, y);
+      if (col) n.px(x, y, col);
+    }
+    return n;
+  }
+  return c;
 }
 
 function frameFront(p: Person, o: FrontOpts & { eyes?: string; headset?: boolean } = {}): Cv {
@@ -3583,6 +3685,67 @@ function frameSweepFront(p: Person, out: boolean): Cv {
   const fore = sl >= 7 ? p.arm : sk;
   c.part(range(ey, hy + 1).map((y) => [y, mid(y) - 1, (y < hy ? mid(y + 1) : mid(y)) + 1] as Span), fore, fore === sk ? 't' : '', fore === sk ? 'b' : 'tb');
   c.part(span(hx - 1, hy - 1, hy + 2, hx + 1), sk, 'tl', 'rb');                // the hand round the stick
+  return c;
+}
+
+// ───────────────────────── a book or a phone held in both hands ─────────────────────────
+const COVER = new Mat('#2f5d8a', { hi: '#4f86b8', lo: '#1d3c5e' });
+const PAGES = new Mat('#efe6cc', { hi: '#fbf6e6', lo: '#cbbf9c' });
+/** A phone seen from behind, and the lens in its corner. */
+const PHONE_BACK: RGB = [12, 13, 18], PHONE_LENS: RGB = [107, 112, 128];
+
+/** Facing us, the arm on one side (0: our left) bent at the elbow, the forearm in to a fist whose top left dot is
+ *  (fx, fy): the upper arm as an arm at rest (sleeve, cuff and ink as armDrink has them), the forearm a solid band from
+ *  the elbow to the fist, each row reaching the next. Drawn over the head, as a fist up at the chest is in front of a beard. */
+function armTo(c: Cv, p: Person, top: number, side: number, fx: number, fy: number) {
+  const sk = p.skin, sl = p.sleeve, ax = side === 0 ? CX - p.tw - 3 : CX + p.tw;
+  const upper = span(ax, top + 1, top + 6, ax + 2);
+  c.part(upper.slice(0, Math.min(sl, 5)), p.arm, 'tl', 'rb', [ax, top + 1]);
+  if (p.cuff && sl > 0 && sl <= 5) c.rect(ax, top + sl, ax + 2, top + sl, p.cuff);
+  const art = armInkOf(p, false, side);
+  if (sl < 5) { c.part(upper.slice(sl), sk, 'l', 'rb'); inkArm(c, upper, sl, art); }
+  const fore = sl >= 7 ? p.arm : sk;
+  const ex = ax, ey = top + 6, tx = fx + (side === 0 ? -1 : 1), ty = fy + 1;      // from the elbow to the fist's outer side
+  const n = Math.max(Math.abs(tx - ex), Math.abs(ty - ey), 1), rows = new Map<number, [number, number]>();
+  for (let i = 0; i <= n; i++) {
+    const x = round(ex + ((tx - ex) * i) / n), y = round(ey + ((ty - ey) * i) / n);
+    for (const yy of [y, y + 1, y + 2]) { const r = rows.get(yy); rows.set(yy, r ? [Math.min(r[0], x), Math.max(r[1], x + 2)] : [x, x + 2]); }
+  }
+  const rws = [...rows].sort((a, b) => a[0] - b[0]).map(([y, [a, b]]) => [y, a, b] as Span);
+  c.part(rws, fore, 't', 'b');
+  if (fore !== sk) for (const [y, a, b] of rws) c.px(side === 0 ? b : a, y, fore.lo);      // a sleeve the colour of the shirt: its edge, so it shows on the body
+  c.part(span(fx, fy, fy + 3, fx + 2), sk, 'tl', 'rb');                            // the fist
+}
+
+/** Reading, sat facing us: a hardback held up under the chin, its back cover to us and the top of the pages showing,
+ *  a fist at each side. step 0: holding it; 1: the right fist up at the top corner, the page lifting; 2: the page
+ *  over the top, coming down on the left, the left fist up to take it. y0: 1 is the same a dot lower, breathing. */
+function frameRead(p: Person, step: number, y0: number): Cv {
+  const o: FrontOpts = { sit: true, arms: ['none', 'none'], y0 };
+  const c = frameFront(p, o), top = frontLevels(p, o)[0];
+  const x0 = CX - 5, x1 = CX + 4, b0 = top - 1, b1 = top + 7;
+  c.part(span(x0, b0 + 1, b1 + 1, x1), COVER, 'tl', 'rb');
+  c.rect(x0, b0, x1, b0, PAGES.base); c.rect(x0, b0, x0, b0, PAGES.hi); c.rect(x1, b0, x1, b0, PAGES.lo);   // the top edge of the pages
+  c.rect(x1, b0 + 1, x1, b1, COVER.lo); c.rect(x1 - 1, b0 + 1, x1 - 1, b1, mix(COVER.base, SHADE, 0.15));    // the spine side
+  c.rect(x0 + 2, top + 2, x1 - 3, top + 2, GOLD);                                                         // the title
+  if (step === 1) { c.rect(x1 - 2, b0 - 1, x1, b0 - 1, PAGES.base); c.px(x1, b0 - 2, PAGES.hi); }         // a page lifting at the corner
+  if (step === 2) { c.part(span(CX - 1, b0 - 3, b0, CX), PAGES, 'tl', 'rb'); }                              // the page stood up over the top
+  armTo(c, p, top, 0, x0 - 1, step === 2 ? top + 1 : top + 3);
+  armTo(c, p, top, 1, x1 - 1, step === 1 ? b0 - 1 : top + 3);
+  return c;
+}
+
+/** On their phone, sat facing us: a phone in both fists at the chest. Its screen faces them, so what we see is its
+ *  back: a plain black rectangle, the lens in its corner (the light of the screen is on their face: the stylesheet's
+ *  .actor[data-fx="phone"]). step 1: the thumb up the screen, flicking it on (the right fist up a dot). y0: 1 is the
+ *  same a dot lower, breathing. */
+function frameScroll(p: Person, step: number, y0: number): Cv {
+  const o: FrontOpts = { sit: true, arms: ['none', 'none'], y0 };
+  const c = frameFront(p, o), top = frontLevels(p, o)[0];
+  c.rect(CX - 3, top + 1, CX + 1, top + 9, PHONE_BACK);
+  c.px(CX - 2, top + 2, PHONE_LENS);
+  armTo(c, p, top, 0, CX - 5, top + 5);
+  armTo(c, p, top, 1, CX + 1, step === 1 ? top + 4 : top + 6);
   return c;
 }
 
@@ -3732,6 +3895,245 @@ function frameRoast(p: Person, view: 'front' | 'side' | 'back', eat = false, y0 
   return c;
 }
 
+// ───────────────────────── holding a gun ─────────────────────────
+// The aim rows have no arms. The app draws them (aimArms) each time somebody turns, to whatever gun they hold and
+// wherever they point it: from the shoulders the sheet's body has, an upper arm and a forearm bending at the elbow (the
+// elbow always the lower way), sleeve then skin as their own arms are, a fist round the grip, and for a long gun the
+// other hand forward under the barrel. Two layers: what is behind the body (the far arm side on; from behind, the gun
+// and the forearms) and what is in front of it. The same for any gun, and any battle after this one.
+
+/** A gun as pixel art pointing right: rows of letters, a colour for each letter; `grip` where the hand holds it, and for
+ *  a long gun `fore`, where the other hand does (dots of the art). */
+export type GunPic = { art: readonly string[]; tones: Readonly<Record<string, string>>; grip: readonly [number, number]; fore?: readonly [number, number] };
+export type AimView = 'front' | 'side' | 'back';
+const ARM_UPPER = 5, ARM_LOWER = 5;
+/** The arm layers reach this far past each side of the frame: a pistol at arm's length goes out past it. */
+export const AIM_PAD = 24;
+/** A frame-sized canvas with AIM_PAD more each side: drawn to in the frame's own dots. */
+class WideCv extends Cv {
+  constructor() { super(FW + 2 * AIM_PAD, FH, UP); }
+  override px(x: number, y: number, c: RGB) { super.px(x + AIM_PAD, y, c); }
+  override clear(x: number, y: number) { super.clear(x + AIM_PAD, y); }
+  override get(x: number, y: number) { return super.get(x + AIM_PAD, y); }
+  /** The same dots as a plain canvas (x 0 is AIM_PAD left of the frame). */
+  plain(): Cv { const c = new Cv(this.w, this.h, this.up); c.a.set(this.a); return c; }
+}
+
+/** The armless body for the aim rows. */
+function frameAim(p: Person, view: AimView, o: { sit?: boolean; stride?: number } = {}): Cv {
+  const st = o.stride ?? 0, sit = !!o.sit;
+  const lift: [number, number] = st === 1 ? [2, 0] : st === 2 ? [0, 2] : [0, 0];
+  if (view === 'side') return frameSide(p, { arm: 'none', sit, stride: sit ? 0 : st });
+  if (view === 'back') return frameBack(p, { arms: ['none', 'none'], sit, lift: sit ? [0, 0] : lift });
+  return frameFront(p, { arms: ['none', 'none'], sit, lift: sit ? [0, 0] : lift });
+}
+
+/** The top row of the torso in an aim frame. */
+function aimTop(p: Person, sit: boolean): number {
+  return sit ? seatOf(p)[1] - 3 - 10 : FEET - 2 - p.leg - 10;
+}
+
+/** Dots as spans, a run of each row at a time. */
+function spansOf(dots: Set<string>): Span[] {
+  const byRow = new Map<number, number[]>();
+  for (const k of dots) {
+    const [x, y] = k.split(',').map(Number);
+    let xs = byRow.get(y);
+    if (!xs) byRow.set(y, (xs = []));
+    xs.push(x);
+  }
+  const out: Span[] = [];
+  for (const [y, xs] of byRow) {
+    xs.sort((m, n) => m - n);
+    let a0 = xs[0], b0 = xs[0];
+    for (const x of xs.slice(1)) { if (x === b0 + 1) b0 = x; else { out.push([y, a0, b0]); a0 = b0 = x; } }
+    out.push([y, a0, b0]);
+  }
+  return out;
+}
+
+/** A darker copy of a material: the far arm, in the body's shadow. */
+const shaded = (m: Mat) => new Mat(m.lo, { hi: m.base, lo: mix(m.lo, SHADE, 0.3) });
+
+/** An arm from the shoulder `s` to the hand `h`, bending at the elbow (the lower way), sleeve then skin, three dots
+ *  thick like the arms on the sheet. A hand out of reach is reached for as far as the arm goes. Returns where the hand is. */
+function limb(c: Cv, p: Person, s: readonly [number, number], h: readonly [number, number], dark = false, lower = ARM_LOWER): [number, number] {
+  const ARM_LOWER = lower;
+  let [hx, hy] = h;
+  const [sx, sy] = s, reach = ARM_UPPER + ARM_LOWER - 0.5;
+  let d = Math.hypot(hx - sx, hy - sy);
+  if (d > reach) { hx = sx + ((hx - sx) * reach) / d; hy = sy + ((hy - sy) * reach) / d; d = reach; }
+  const a = Math.min(ARM_UPPER, Math.max(0.01, (ARM_UPPER * ARM_UPPER - ARM_LOWER * ARM_LOWER + d * d) / (2 * Math.max(d, 0.01))));
+  const off = Math.sqrt(Math.max(0, ARM_UPPER * ARM_UPPER - a * a));
+  const ux = d ? (hx - sx) / d : 0, uy = d ? (hy - sy) / d : 1;
+  let nx = -uy, ny = ux;
+  if (ny < 0 || (Math.abs(ny) < 0.01 && nx * (sx - CX) < 0)) { nx = -nx; ny = -ny; }      // (the elbow below the line; level, out to the side)
+  const ex = sx + ux * a + nx * off, ey = sy + uy * a + ny * off;
+  const sl = p.sleeve, len = ARM_UPPER + ARM_LOWER;
+  const sleeve = new Set<string>(), bare = new Set<string>();
+  const along = (x0: number, y0: number, x1: number, y1: number, from: number, to: number) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 3));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = Math.round(x0 + (x1 - x0) * t), y = Math.round(y0 + (y1 - y0) * t), at = from + (to - from) * t;
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 0; dy++) (at < sl || sl >= 7 ? sleeve : bare).add(`${x + dx},${y + dy}`);
+    }
+  };
+  along(sx, sy, ex, ey, 0, ARM_UPPER);
+  along(ex, ey, hx, hy, ARM_UPPER, len);
+  for (const k of sleeve) bare.delete(k);
+  c.part(spansOf(sleeve), dark ? shaded(p.arm) : p.arm, 'tl', 'rb');
+  if (p.cuff && sl > 0 && sl < 7) {
+    const [x0, y0, x1, y1, t] = sl <= ARM_UPPER ? [sx, sy, ex, ey, sl / ARM_UPPER] : [ex, ey, hx, hy, (sl - ARM_UPPER) / ARM_LOWER];
+    const cx = Math.round(x0 + (x1 - x0) * t), cy = Math.round(y0 + (y1 - y0) * t);
+    for (let dx = -1; dx <= 1; dx++) c.px(cx + dx, cy, dark ? mix(p.cuff, SHADE, 0.3) : p.cuff);
+  }
+  if (bare.size) c.part(spansOf(bare), dark ? shaded(p.skin) : p.skin, 'l', 'rb');
+  return [Math.round(hx), Math.round(hy)];
+}
+
+/** A fist round the grip at (x, y). */
+function fist(c: Cv, p: Person, x: number, y: number, dark = false) {
+  c.part([[y - 1, x - 1, x], [y, x - 1, x + 1], [y + 1, x - 1, x]], dark ? shaded(p.skin) : p.skin, 'tl', 'rb');
+}
+
+/** The gun turned to `ang` (radians on the picture: 0 right, down positive), its grip at (gx, gy). Pointing left it is
+ *  turned over, so it is never upside down. Each dot is looked up in the art (no blur: it stays pixel art at any angle). */
+function gunInto(c: Cv, g: GunPic, gx: number, gy: number, ang: number) {
+  const tones: Record<string, RGB> = {};
+  for (const [k, v] of Object.entries(g.tones)) tones[k] = rgb(v);
+  const w = g.art[0].length, h = g.art.length, flip = Math.cos(ang) < 0 ? -1 : 1;
+  const cs = Math.cos(ang), sn = Math.sin(ang), R = Math.ceil(Math.hypot(w, h)) + 1;
+  for (let y = gy - R; y <= gy + R; y++) for (let x = gx - R; x <= gx + R; x++) {
+    const dx = x - gx, dy = y - gy;
+    const u = Math.round(g.grip[0] + dx * cs + dy * sn), v = Math.round(g.grip[1] + (-dx * sn + dy * cs) * flip);
+    if (v < 0 || v >= h || u < 0 || u >= w) continue;
+    const col = tones[g.art[v][u]];
+    if (col) c.px(x, y, col);
+  }
+}
+/** Where the shot leaves a gun's art: the dot furthest along it (its barrel's tip), in the middle of the rows that reach
+ *  that far. (It used to be taken as the end of the grip's own row, which on most guns is a few dots below the barrel.) */
+const tips = new WeakMap<readonly string[], [number, number]>();
+function tipOf(g: GunPic): [number, number] {
+  let t = tips.get(g.art);
+  if (!t) {
+    let u = -1, vs: number[] = [];
+    g.art.forEach((row, v) => { for (let x = row.length - 1; x >= 0; x--) if (row[x] !== '.') { if (x > u) { u = x; vs = [v]; } else if (x === u) vs.push(v); break; } });
+    t = [Math.max(0, u) + 1, vs.length ? vs[Math.floor((vs.length - 1) / 2)] : g.grip[1]];
+    tips.set(g.art, t);
+  }
+  return t;
+}
+/** Where a dot of the gun's art is, from its grip, with the gun turned to `ang`. */
+function onGun(g: GunPic, ang: number, pt: readonly [number, number]): [number, number] {
+  const du = pt[0] - g.grip[0], dv = (pt[1] - g.grip[1]) * (Math.cos(ang) < 0 ? -1 : 1);
+  return [du * Math.cos(ang) - dv * Math.sin(ang), du * Math.sin(ang) + dv * Math.cos(ang)];
+}
+
+/** How far off straight at us (or straight away) the gun may point and still be drawn end on, the muzzle at us. */
+const END_ON = (25 * Math.PI) / 180;
+/** Held across the chest facing us or away, the gun is tipped at most this far from level. */
+const TIP = (32 * Math.PI) / 180;
+
+/** The gun seen end on, pointing at us: the body round a dark bore, the orange muzzle ring, a little of the top. */
+function gunEndOn(c: Cv, g: GunPic, x: number, y: number, long: boolean) {
+  const body = rgb(g.tones.B), trim = rgb(g.tones.A ?? g.tones.B), muzzle = rgb(g.tones.O ?? '#ff7a1a'), dark = rgb(g.tones.D ?? '#2a2a30');
+  const m = new Mat(body);
+  c.part([[y - 2, x - 1, x + 1], [y - 1, x - 2, x + 2], [y, x - 2, x + 2], [y + 1, x - 2, x + 2], [y + 2, x - 1, x + 1]], m, 'tl', 'rb');
+  if (long) c.rect(x - 1, y - 3, x + 1, y - 3, trim);                         // (a long gun's sight on top)
+  c.rect(x - 1, y - 1, x + 1, y + 1, muzzle);
+  c.px(x, y, dark);
+}
+
+/** The arms and the gun for somebody in an aim frame: `behind` goes under the sheet's frame, `front` over it (both
+ *  AIM_PAD wider each side than the frame). `ang`: where
+ *  the gun points on the picture (radians: 0 right, down the picture positive). The view is the aim row being shown
+ *  (side on facing right: right: true; the sheet's side row faces left and is shown flipped).
+ *  - Side on: a long gun tucked in at the shoulder, the near hand on the grip with the elbow down, the far arm across the
+ *    front of the chest to the foregrip (a shade darker); a pistol out at arm's length.
+ *  - Facing us: pointed at us (within END_ON of straight down), the gun end on in front of the chest in both fists;
+ *    otherwise across the chest, tipped toward where it points (at most TIP), the grip hand on the side it points away
+ *    from, the other forward under the barrel (a pistol: in the hand on the side it points to, the other arm hanging).
+ *  - From behind: the same, behind the back: aimed away, the arms and the gun are out of sight in front of them.
+ *  Also returns the muzzle (in the frame: x across, y down from the frame's top, not its headroom), where a dart leaves. */
+export function aimArms(p: Person, o: { view: AimView; sit: boolean; ang: number; gun: GunPic; right?: boolean }): { behind: Cv; front: Cv; muzzle: [number, number] } {
+  const behind = new WideCv(), front = new WideCv(), g = o.gun, two = !!g.fore;
+  const sy = aimTop(p, o.sit) + 2;                                            // shoulder height
+  const right = o.view === 'side' && !!o.right;
+  let ang = right ? Math.PI - o.ang : o.ang;                                  // (side on, worked out facing left, then flipped)
+  ang = Math.atan2(Math.sin(ang), Math.cos(ang));
+  const L: [number, number] = [CX - p.tw - 2, sy], R: [number, number] = [CX + p.tw + 1, sy];
+  let mz: [number, number];
+  const end = tipOf(g);
+  if (o.view === 'side') {
+    // facing left; the gun never points behind them (the room turns them round first)
+    ang = Math.cos(ang) > 0 ? (Math.sin(ang) >= 0 ? Math.PI / 2 : -Math.PI / 2) : ang;
+    const dir: [number, number] = [Math.cos(ang), Math.sin(ang)];
+    const near: [number, number] = [CX - 1, sy], far: [number, number] = [CX + 1, sy];
+    const grip: [number, number] = two ? [Math.round(CX - 4 + dir[0] * 1 + 1), Math.round(sy + 3 + dir[1] * 2)] : [Math.round(near[0] + dir[0] * 8), Math.round(near[1] + 2 + dir[1] * 8)];
+    if (two) {
+      const f = onGun(g, ang, g.fore!), at: [number, number] = [Math.round(grip[0] + f[0]), Math.round(grip[1] + f[1])];
+      const h = limb(front, p, far, at, true, 6);
+      gunInto(front, g, grip[0], grip[1], ang);
+      fist(front, p, h[0], h[1], true);
+    } else gunInto(front, g, grip[0], grip[1], ang);
+    const hand = limb(front, p, near, grip, false, two ? 5 : 6);
+    fist(front, p, hand[0], hand[1]);
+    const m = onGun(g, ang, end);
+    mz = [grip[0] + m[0], grip[1] + m[1]];
+  } else {
+    const back = o.view === 'back';
+    const toward = back ? -Math.PI / 2 : Math.PI / 2;                       // straight at us, or straight away
+    const off = Math.atan2(Math.sin(ang - toward), Math.cos(ang - toward));
+    const hidden = back ? behind : front;
+    if (Math.abs(off) <= END_ON) {
+      // end on: both fists either side of it in front of the chest (from behind: all of it hidden, the elbows out)
+      const gx = CX, gy = sy + 5;
+      if (!back) {
+        const h1 = limb(front, p, L, [gx - 2, gy + 1]), h2 = limb(front, p, R, [gx + 2, gy + 1]);
+        gunEndOn(front, g, gx, gy, two);
+        fist(front, p, h1[0], h1[1]); fist(front, p, h2[0], h2[1]);
+      } else {
+        // (from behind, aimed away: the arms are out in front, out of sight behind the back)
+      }
+      mz = [gx, gy];
+    } else {
+      // across the chest (or the back), tipped toward the aim at most TIP
+      const toRight = Math.cos(ang) >= 0;
+      const level = toRight ? 0 : Math.PI;
+      let tip = Math.atan2(Math.sin(ang - level), Math.cos(ang - level));
+      tip = Math.max(-TIP, Math.min(TIP, tip));
+      const shown = level + tip, dir: [number, number] = [Math.cos(shown), Math.sin(shown)];
+      let grip: [number, number];
+      if (two) {
+        const [gripSh, foreSh] = toRight ? [L, R] : [R, L];
+        grip = [CX + (toRight ? -4 : 3), sy + 6];
+        const f = onGun(g, shown, g.fore!), fp: [number, number] = [Math.round(grip[0] + f[0]), Math.round(grip[1] + f[1])];
+        const h1 = limb(hidden, p, gripSh, grip, false, 5), h2 = limb(hidden, p, foreSh, fp, false, 6);
+        gunInto(hidden, g, grip[0], grip[1], shown);
+        fist(hidden, p, h1[0], h1[1]); fist(hidden, p, h2[0], h2[1]);
+      } else {
+        const sh = toRight ? R : L, other = toRight ? L : R;
+        grip = [Math.round(sh[0] + dir[0] * 7), Math.round(sh[1] + 3 + dir[1] * 6)];
+        limb(hidden, p, other, [other[0], other[1] + 9]);
+        const hand = limb(hidden, p, sh, grip, false, 6);
+        gunInto(hidden, g, grip[0], grip[1], shown);
+        fist(hidden, p, hand[0], hand[1]);
+      }
+      const m = onGun(g, shown, end);
+      mz = [grip[0] + m[0], grip[1] + m[1]];
+    }
+  }
+  let b = outlined(behind.plain()), f = outlined(front.plain());
+  if (right) { b = b.flipped(); f = f.flipped(); mz = [FW - 1 - mz[0], mz[1]]; }
+  return { behind: b, front: f, muzzle: mz };
+}
+
+/** Somebody as the drawing describes them, for aimArms: one of the house in an outfit, or a guest from their look. */
+export function aimPerson(look: Look, accent: string): Person {
+  return personOf(look, accent);
+}
+
 /** Every frame of every row, before the outline goes on. What each frame means is fixed: other code counts on it. */
 const FRAMES: Record<SpriteRow, ((p: Person) => Cv)[]> = {
   walk_down: [(p) => frameFront(p, { lift: [2, 0], armDy: [1, -1] }), (p) => frameFront(p, { y0: -1 }), (p) => frameFront(p, { lift: [0, 2], armDy: [-1, 1] }), (p) => frameFront(p, { y0: -1 })],
@@ -3758,6 +4160,12 @@ const FRAMES: Record<SpriteRow, ((p: Person) => Cv)[]> = {
   roast: [(p) => frameRoast(p, 'front'), (p) => frameRoast(p, 'front', false, 1), (p) => frameRoast(p, 'front', true), (p) => frameRoast(p, 'front', true, 1)],
   roast_side: [(p) => frameRoast(p, 'side'), (p) => frameRoast(p, 'side', false, 1), (p) => frameRoast(p, 'side', true), (p) => frameRoast(p, 'side', true, 1)],
   roast_back: [(p) => frameRoast(p, 'back'), (p) => frameRoast(p, 'back', false, 1), (p) => frameRoast(p, 'back', true), (p) => frameRoast(p, 'back', true, 1)],
+  aim_front: [1, 0, 2, 0].map((stride) => (p: Person) => frameAim(p, 'front', { stride })),
+  aim_side: [1, 0, 2, 0].map((stride) => (p: Person) => frameAim(p, 'side', { stride })),
+  aim_back: [1, 0, 2, 0].map((stride) => (p: Person) => frameAim(p, 'back', { stride })),
+  aim_sit: (['front', 'side', 'back', 'front'] as const).map((view) => (p: Person) => frameAim(p, view, { sit: true })),
+  read: [(p) => frameRead(p, 0, 0), (p) => frameRead(p, 0, 1), (p) => frameRead(p, 1, 0), (p) => frameRead(p, 2, 0)],
+  scroll: [(p) => frameScroll(p, 0, 0), (p) => frameScroll(p, 0, 1), (p) => frameScroll(p, 1, 0), (p) => frameScroll(p, 1, 1)],
 };
 
 /** All 144 frames of somebody, outlined: each row's four frames, then the same four talking. */
@@ -3818,7 +4226,7 @@ const HEIGHTS: Record<string, number> = { short: 6, medium: 7, tall: 8, xtall: 9
 /** How each top is cut, and how far down the arm its sleeve comes (9 is the whole arm). */
 const TOPS: Record<string, readonly [string, number]> = {
   tee: ['tee', 4], long: ['tee', 7], tank: ['tank', 0], crop: ['crop', 2], polo: ['polo', 4], shirt: ['shirt', 4], jersey: ['jersey', 4], sweater: ['sweater', 7],
-  turtleneck: ['turtleneck', 7], hoodie: ['hoodie', 7], jacket: ['jacket', 7], varsity: ['jacket', 7], cardigan: ['cardigan', 7], blazer: ['blazer', 7], vest: ['vest', 7], overalls: ['overalls', 4], dress: ['dress', 4],
+  turtleneck: ['turtleneck', 7], hoodie: ['hoodie', 7], jacket: ['jacket', 7], varsity: ['jacket', 7], cardigan: ['cardigan', 7], blazer: ['blazer', 7], hussar: ['hussar', 7], vest: ['vest', 7], overalls: ['overalls', 4], dress: ['dress', 4],
 };
 const EMBLEMS = ['logo', 'heart', 'star', 'bars'];
 
@@ -3837,9 +4245,11 @@ export function topOf(o: { kind: string; color: string; pattern: string; color2?
   const top = new Mat(one, { pat });
   const under = new Mat(two);
   // Sleeves: the shirt's under a vest or overalls, the second colour on a colour-block top, plain where a pattern is only for the chest.
-  const arm = topKind === 'vest' || topKind === 'overalls' || pattern === 'block' || o.kind === 'varsity' ? under : pattern === 'split' ? new Mat(one) : top;
+  let arm = topKind === 'vest' || topKind === 'overalls' || pattern === 'block' || o.kind === 'varsity' ? under : pattern === 'split' ? new Mat(one) : top;
+  // A hussar's sleeves end in a band of braid (the second colour, gold unless another was picked).
+  if (topKind === 'hussar') arm = new Mat(one, { trim: hussarCuff(given ?? HUSSAR_GOLD) });
   return {
-    top, arm, topKind, sleeve, trim: [given ?? rgb('#d8473f'), rgb('#f4f1ea')] as const, top2: two, emblem: EMBLEMS.includes(pattern) ? pattern : null,
+    top, arm, topKind, sleeve, trim: [given ?? (topKind === 'hussar' ? HUSSAR_GOLD : rgb('#d8473f')), rgb('#f4f1ea')] as const, top2: two, emblem: EMBLEMS.includes(pattern) ? pattern : null,
     under, cuff: topKind === 'jersey' ? two : null, turnPattern: pattern === 'split' || pattern === 'tiedye', body: undefined as Mat | undefined,
   };
 }
@@ -3923,3 +4333,4 @@ export function marksOfPerson(p: Person): Marks {
 
 // For the parity check that proved this against the earlier Python version of this same drawing code (also drawn from scratch, no outside art).
 export { patDots, patStripes, patQuilt, patCheck };
+

@@ -1,7 +1,7 @@
 // One LiveKit room per voice channel. This module owns the connection and mirrors its state into the store.
 import type { RemoteAudioTrack, Room, Track as LkTrack } from 'livekit-client';
 import { lk, loadLivekit } from './livekit';
-import { isAppleTouch } from './device';
+import { isAppleTouch, isComputer } from './device';
 import { api } from './api';
 import { native } from './native';
 import { chime, soundBusy, wakeSounds } from './sfx';
@@ -29,6 +29,14 @@ export function setWatching(userId: string, on: boolean) {
   if (S().voice.channelId != null) announce();
 }
 
+/** Whose cameras I have open right now. The person on camera is told, so they can see who is looking at them. */
+const seeing = new Set<string>();
+export function setSeeing(userId: string, on: boolean) {
+  if (on === seeing.has(userId)) return;
+  if (on) seeing.add(userId); else seeing.delete(userId);
+  if (S().voice.channelId != null) announce();
+}
+
 /** I have the Player's video large: in the Theatre view, or over the whole screen. Everybody is told, so the room can show it. */
 let bigPlayer = false;
 /** What I am sharing, in a few words, for everyone's list (the phone page shows it): the window or screen I picked. */
@@ -44,7 +52,7 @@ export function setBigPlayer(on: boolean) {
 /** `again`: said once more after the connection to the server dropped and came back, so the server does not take it for an arrival (no entrance sound). */
 export function announce(again = false) {
   const v = S().voice;
-  send({ t: 'voice', channelId: v.channelId, muted: v.muted, deafened: v.deafened, sharing: v.sharing, sound: v.sharing && !!soundOut, watching: [...watching], big: bigPlayer, ...(v.sharing && shareLabel ? { label: shareLabel } : {}), ...(again || rejoining ? { again: true } : {}) });
+  send({ t: 'voice', channelId: v.channelId, muted: v.muted, deafened: v.deafened, sharing: v.sharing, camera: v.camera, sound: v.sharing && !!soundOut, watching: [...watching], seeing: [...seeing], big: bigPlayer, ...(v.sharing && shareLabel ? { label: shareLabel } : {}), ...(again || rejoining ? { again: true } : {}) });
   native?.setTray({ muted: v.muted, inVoice: v.channelId != null, unread: false, deafened: v.deafened });
 }
 hooks.ready.push(() => announce(true)); // after a reconnect the server has forgotten where we are
@@ -63,13 +71,14 @@ hooks.restarting.push(() => {
   const v = S().voice;
   if (v.channelId == null) return;
   const shared = v.sharing ? (shareFrom ?? { sourceId: '' }) : null;
-  try { sessionStorage.setItem(REJOIN_KEY, JSON.stringify({ channelId: v.channelId, muted: v.muted, deafened: v.deafened, share: shared, at: Date.now() })); } catch { /* no rejoin, then */ }
+  try { sessionStorage.setItem(REJOIN_KEY, JSON.stringify({ channelId: v.channelId, muted: v.muted, deafened: v.deafened, share: shared, camera: v.camera, at: Date.now() })); } catch { /* no rejoin, then */ }
   toast('Chatterday is updating. You will be back in the voice chat in a moment.');
+
   void leaveVoice();
 });
 hooks.ready.push(() => window.setTimeout(() => {
   if (updating()) return;           // about to load the new version: it goes back in from there
-  let want: { channelId: number; muted?: boolean; deafened?: boolean; share?: { sourceId: string; name?: string } | null; at: number } | null = null;
+  let want: { channelId: number; muted?: boolean; deafened?: boolean; share?: { sourceId: string; name?: string } | null; camera?: boolean; at: number } | null = null;
   try { want = JSON.parse(sessionStorage.getItem(REJOIN_KEY) ?? 'null'); sessionStorage.removeItem(REJOIN_KEY); } catch { want = null; }
   if (!want || Date.now() - want.at > 3 * 60_000) return;
   const back = want;
@@ -87,6 +96,8 @@ hooks.ready.push(() => window.setTimeout(() => {
         if (native && back.share.sourceId) await startShare(back.share.sourceId, back.share.name);
         else toast('You are back in the voice chat. The update stopped your share: share it again to carry on.');
       }
+      // (the camera was on a moment ago, in this same call: it comes back as it was, and says so)
+      if (back.camera && S().voice.channelId != null) { await startCamera(); if (S().voice.camera) toast('You are back in the voice chat, and your camera is back on.'); }
     } finally { rejoining = false; }
   };
   if (S().settings.voice) return void go();
@@ -248,33 +259,37 @@ export function applyVolumes() {
 }
 
 // Somebody starts or stops sharing, by their own word: look again at which screens there are.
-hooks.presence.push((_userId, prev, next) => { if (room && !!prev?.voice?.sharing !== !!next.voice?.sharing) syncScreens(room); });
+hooks.presence.push((_userId, prev, next) => { if (room && (!!prev?.voice?.sharing !== !!next.voice?.sharing || !!prev?.voice?.camera !== !!next.voice?.camera)) syncScreens(room); });
 
 // On a video call or on the phone (Where are you?), and in a voice chat here as well: muted and deafened, so the friends
-// here do not hear the call and the call does not hear them. Back from it, they are put back as they were, but only if it was the
-// call that deafened them and nobody has undeafened them since.
-let callDeafened: { muted: boolean } | null = null;
+// here do not hear the call and the call does not hear them. Once the call has done that, only the person's own press of
+// the mute or deafen button (or its hotkey) undoes it. Leaving the call does not: a stray click in the window moved
+// somebody off their desk while they were away from it and the call put their mic back on, in the middle of a work
+// call (2026-11-20). Push-to-talk and unlocking the PC cannot unmute them either while it holds. Kept for the tab's
+// life, so an update's reload (which puts them back deafened) keeps it too.
+const HOLD_KEY = 'dc-call-hold';
+let callHold = false;
+try { callHold = sessionStorage.getItem(HOLD_KEY) === '1'; } catch { /* no storage: held for this page only */ }
+function setCallHold(on: boolean) {
+  callHold = on;
+  try { if (on) sessionStorage.setItem(HOLD_KEY, '1'); else sessionStorage.removeItem(HOLD_KEY); } catch { /* fine */ }
+}
 hooks.presence.push((userId, prev, next) => {
   const s = S();
   const onCall = (place?: string) => place === 'vcall' || place === 'calling';
-  if (userId !== s.me?.id || onCall(prev?.place) === onCall(next.place)) return;
-  if (onCall(next.place)) {
-    if (s.voice.channelId == null || s.voice.deafened) return;
-    callDeafened = { muted: s.voice.muted };
-    void toggleDeafen();
-  } else if (callDeafened) {
-    const was = callDeafened;
-    callDeafened = null;
-    if (s.voice.channelId == null || !s.voice.deafened) return;
-    void toggleDeafen().then(() => { if (was.muted && !S().voice.muted) void setMuted(true, true); });
-  }
+  if (userId !== s.me?.id || onCall(prev?.place) === onCall(next.place) || !onCall(next.place)) return;
+  if (s.voice.camera) void stopCamera();        // (the camera too: the other call wants it, and these friends are not on that call)
+  if (s.voice.channelId == null || s.voice.deafened) return;
+  setCallHold(true);
+  void toggleDeafen(true);
 });
 
 /** Goes to watch the screens being shared in a voice chat: joins it first if need be, then waits for the pictures to arrive. */
 export async function watchScreens(channelId: number) {
   if (S().voice.channelId !== channelId) await joinVoice(channelId);
-  for (let i = 0; i < 30 && S().voice.channelId === channelId && !S().voice.screens.length; i++) await new Promise((r) => setTimeout(r, 200));
-  if (S().voice.screens.length) useStore.setState({ view: { kind: 'stage' } });
+  const any = () => S().voice.screens.length + S().voice.cams.length > 0;
+  for (let i = 0; i < 30 && S().voice.channelId === channelId && !any(); i++) await new Promise((r) => setTimeout(r, 200));
+  if (any()) useStore.setState({ view: { kind: 'stage' } });
 }
 // Somebody starts sharing their screen: everyone else gets a notice with a Watch button.
 hooks.presence.push((userId, prev, next) => {
@@ -283,26 +298,40 @@ hooks.presence.push((userId, prev, next) => {
   const channelId = next.voice.channelId;
   notify(`${s.users[userId]?.name ?? 'Someone'} is sharing their screen.`, 'Watch', () => void watchScreens(channelId));
 });
+// Somebody in my voice chat turns their camera on: a notice with a Watch button (not on the phone page, where the
+// cameras are shown in the call itself; and not while the screens and cameras are already open).
+hooks.presence.push((userId, prev, next) => {
+  const s = S();
+  if (userId === s.me?.id || prev?.voice?.camera || !next.voice?.camera) return;
+  if (s.voice.channelId !== next.voice.channelId || s.view.kind === 'stage' || document.body.classList.contains('phone')) return;
+  const channelId = next.voice.channelId;
+  notify(`${s.users[userId]?.name ?? 'Someone'} turned their camera on.`, 'Watch', () => void watchScreens(channelId));
+});
 
 function syncScreens(r: Room) {
-  const ids: string[] = [];
+  const ids: string[] = [], cams: string[] = [];
   if (r.localParticipant.getTrackPublication(lk().Track.Source.ScreenShare)?.track) ids.push(r.localParticipant.identity);
+  if (r.localParticipant.getTrackPublication(lk().Track.Source.Camera)?.track) cams.push(r.localParticipant.identity);
   for (const p of r.remoteParticipants.values()) {
     // Their picture is here, and they have not said they stopped. (When somebody stops, the voice engine can go on
     // holding the old picture for a moment, or for good: their own word that they stopped settles it, so no empty
     // screen is left behind.)
     const said = S().presence[p.identity]?.voice;
     if (p.getTrackPublication(lk().Track.Source.ScreenShare)?.track && !(said && said.sharing === false)) ids.push(p.identity);
+    if (p.getTrackPublication(lk().Track.Source.Camera)?.track && !(said && said.camera === false)) cams.push(p.identity);
   }
-  patch({ screens: ids, rev: S().voice.rev + 1 });
-  if (!ids.length && S().view.kind === 'stage') useStore.setState({ view: { kind: 'hangout' } });
+  patch({ screens: ids, cams, rev: S().voice.rev + 1 });
+  if (!ids.length && !cams.length && S().view.kind === 'stage') useStore.setState({ view: { kind: 'hangout' } });
 }
 
-export function screenTrack(userId: string): LkTrack | undefined {
+/** A picture in the call: somebody's shared screen, or their camera. */
+export type VideoKind = 'screen' | 'cam';
+export function videoTrack(userId: string, kind: VideoKind = 'screen'): LkTrack | undefined {
   if (!room) return undefined;
   const p = room.localParticipant.identity === userId ? room.localParticipant : room.remoteParticipants.get(userId);
-  return p?.getTrackPublication(lk().Track.Source.ScreenShare)?.track ?? undefined;
+  return p?.getTrackPublication(kind === 'cam' ? lk().Track.Source.Camera : lk().Track.Source.ScreenShare)?.track ?? undefined;
 }
+export const screenTrack = (userId: string) => videoTrack(userId, 'screen');
 
 function wire(r: Room) {
   wireFx(r);
@@ -360,6 +389,9 @@ function cleanup() {
   fxLeft();
   screenStream?.getTracks().forEach((t) => t.stop());
   screenStream = null;
+  camStream?.getTracks().forEach((t) => t.stop());        // (the camera's light goes out with the call, whatever else happens)
+  camStream = null;
+  seeing.clear();
   for (const h of heard.values()) for (const el of h.track.detach()) el.remove();
   heard.clear();
   for (const id of [...meters.keys()]) stopListening(id);
@@ -372,7 +404,7 @@ function cleanup() {
   room = null;
   stopMeasuring();
   restMeters();
-  patch({ channelId: null, connecting: false, audioBlocked: false, sharing: false, speaking: {}, screens: [], micError: '', gated: false, talkingMuted: false, deafened: false });       // deafened ends with the call: it must never outlast its button
+  patch({ channelId: null, connecting: false, audioBlocked: false, sharing: false, camera: false, speaking: {}, screens: [], cams: [], micError: '', gated: false, talkingMuted: false, deafened: false });       // deafened ends with the call: it must never outlast its button
   if (S().view.kind === 'stage' || S().view.kind === 'theatre') useStore.setState({ view: { kind: 'hangout' } });      // nothing left to watch
   announce();
 }
@@ -388,6 +420,7 @@ let leaving: Promise<void> | null = null;
 export async function joinVoice(channelId: number) {
   const v = S().voice;
   if (v.channelId === channelId || v.connecting || joining) return;
+  if (!rejoining && v.channelId == null) setCallHold(false);      // a fresh join is a fresh start (an update's rejoin keeps a video call's hold)
   joining = true;
   // Safari on an iPad or an iPhone: the microphone is asked for here, at the tap itself, before anything is waited
   // for. Asked for only once the call had connected (a leave, the voice engine, a token and the connection later), it
@@ -554,6 +587,8 @@ async function settleMic() {
 }
 
 export async function setMuted(muted: boolean, quiet = false) {
+  // A video call's mute is undone only by a press of the button (never quiet): push-to-talk, an unlock, anything else is refused.
+  if (callHold && !muted) { if (quiet) return; setCallHold(false); }
   wantMuted = muted;
   const r = room;
   if (r) {
@@ -573,11 +608,21 @@ export async function setMuted(muted: boolean, quiet = false) {
   if (!quiet) chime(muted ? 'mute' : 'unmute');
 }
 
-export async function toggleDeafen() {
+export async function toggleDeafen(byCall = false) {
   // Only in a call. (The hotkey works anywhere: out of voice it used to switch every tone off, and mute the next
   // call, with nothing on screen to say so or to undo it.)
   if (S().voice.channelId == null) return;
   const deafened = !S().voice.deafened;
+  if (!deafened && callHold && byCall) return;
+  if (!deafened && callHold) {
+    // Their own press of Undeafen ends the hold. It leaves the mic as the call left it, muted: a second press of
+    // Mute turns it on, so one click never puts their voice into the room.
+    setCallHold(false);
+    patch({ deafened: false });
+    applyVolumes();
+    announce();
+    return;
+  }
   patch({ deafened });
   applyVolumes();
   await setMuted(deafened ? true : S().prefs.ptt, true);
@@ -1062,6 +1107,117 @@ function stopPreviews() {
   clearInterval(previewTimer);
   previewEarly.forEach((t) => clearTimeout(t));
   previewEarly = [];
+}
+
+// ───────── the camera ─────────
+// A camera is a second picture beside the shared screen: the same call, shown in the same place (the Screens view; on
+// the phone page, in the call bar). It is only ever on by the person's own press, and it goes off with the call, with
+// a video call somewhere else (above), and when the PC is locked (activity.ts).
+//
+// Three sizes are sent (180, 360 and 720 lines), unlike a shared screen's one: a camera is mostly watched small, in a
+// grid or a strip, and the voice library only sends the sizes somebody is asking for. So a camera that nobody has
+// large costs a fraction of the full picture, of the line and of the processor both, and one nobody has open costs
+// nothing at all.
+let camStream: MediaStream | null = null;
+let camBusy = false;
+let camFacing: 'user' | 'environment' = 'user';
+/** Whether this page can open a camera at all (a browser only allows it on a secure address). */
+export const canUseCamera = () => typeof navigator.mediaDevices?.getUserMedia === 'function';
+/** A phone or a tablet: it has a front and a back camera to change between, and picks by which way one faces. */
+export const hasTwoCameras = () => !isComputer();
+const camPub = () => room?.localParticipant.getTrackPublication(lk().Track.Source.Camera);
+function camWant(): MediaTrackConstraints {
+  const id = S().prefs.camId;
+  return { ...(hasTwoCameras() ? { facingMode: camFacing } : id ? { deviceId: id } : {}), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+}
+function camWhy(e: any): string {
+  const name = e?.name ?? '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return native ? 'Windows is not letting Chatterday use the camera. In Windows Settings, open Privacy & security, then Camera, and switch on "Let desktop apps access your camera".'
+      : isAppleTouch() ? 'Safari is not letting Chatterday use the camera. Tap aA in the address bar, then Website Settings, set Camera to Allow, and try again.'
+      : 'The browser is not letting Chatterday use the camera. Allow it in the site settings (left of the address), and try again.';
+  }
+  if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError') return 'No camera found.';
+  if (name === 'NotReadableError' || name === 'AbortError') return 'The camera is in use by something else.';
+  return `The camera could not be opened (${name || e?.message || 'no reason given'}).`;
+}
+/** Whether my own picture is shown to me turned round, as a mirror would (a camera facing me; not the one on the back of a phone). */
+const mirrored = (track: MediaStreamTrack) => { const f = track.getSettings().facingMode; return f ? f === 'user' : !hasTwoCameras() || camFacing === 'user'; };      // (a camera that does not say which way it faces: the way that was asked for)
+function camOn(stream: MediaStream) {
+  camStream = stream;
+  const video = stream.getVideoTracks()[0];
+  video.contentHint = 'motion';
+  video.addEventListener('ended', () => { if (camStream === stream) void stopCamera(); });      // unplugged, or taken by the system
+  patch({ camera: true, camMirror: mirrored(video) });
+}
+
+export async function startCamera() {
+  const r = room;
+  if (!r) return toast('Join a voice chat first.');
+  if (camStream || camBusy) return;
+  if (!canUseCamera()) return toast('This browser cannot open a camera here.');
+  camBusy = true;
+  try {
+    let stream: MediaStream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: camWant() }); }
+    catch (e) { return toast(camWhy(e)); }
+    // (Leaving the call at any point from here on calls it off: nothing else would ever put the camera's light out.)
+    const off = () => stream.getTracks().forEach((t) => t.stop());
+    if (room !== r) return off();
+    try {
+      await r.localParticipant.publishTrack(stream.getVideoTracks()[0], {
+        source: lk().Track.Source.Camera, name: 'camera', simulcast: true,
+        videoEncoding: { maxBitrate: 1_500_000, maxFramerate: 30 },
+      });
+    } catch (e: any) {
+      off();
+      return toast(`Could not send the camera: ${e?.message ?? e}`);
+    }
+    if (room !== r) return off();
+    camOn(stream);
+    announce();
+  } finally { camBusy = false; }
+}
+
+export async function stopCamera() {
+  const stream = camStream;
+  camStream = null;
+  const track = camPub()?.track;
+  if (track && room) await room.localParticipant.unpublishTrack(track, true).catch(() => {});
+  stream?.getTracks().forEach((t) => t.stop());
+  if (S().voice.camera) { patch({ camera: false }); announce(); }
+}
+
+/** Opens the camera again as it is now asked for (another one picked in Settings, or the other side of a phone) and
+ *  puts it in place of the one being sent: nobody watching sees the picture go and come back as a new one. The old one
+ *  is closed first: a phone opens one camera at a time. */
+async function swapCamera(): Promise<boolean> {
+  const r = room, pub = camPub(), old = camStream;
+  if (!r || !pub?.videoTrack || !old || camBusy) return false;
+  camBusy = true;
+  try {
+    old.getTracks().forEach((t) => t.stop());
+    const stream = await navigator.mediaDevices.getUserMedia({ video: camWant() });
+    if (room !== r || camStream !== old) { stream.getTracks().forEach((t) => t.stop()); return false; }
+    await pub.videoTrack.replaceTrack(stream.getVideoTracks()[0], true);
+    camOn(stream);
+    return true;
+  } catch { return false; } finally { camBusy = false; }
+}
+/** The other camera of a phone or a tablet: the one facing me, or the one on the back. */
+export async function flipCamera() {
+  if (!camStream || camBusy) return;
+  const was = camFacing;
+  camFacing = was === 'user' ? 'environment' : 'user';
+  if (await swapCamera()) return;
+  camFacing = was;          // no other camera, or it would not open: back to the one that worked
+  if (!(await swapCamera())) { await stopCamera(); toast('The camera stopped: turn it on again.'); }
+  else toast('There is no other camera to change to.');
+}
+/** The camera chosen in Settings has changed: if mine is on, it changes over now. */
+export async function restartCamera() {
+  if (!camStream || camBusy) return;
+  if (!(await swapCamera())) { await stopCamera(); toast('That camera could not be opened, so yours is off.'); }
 }
 
 // ───────── how a shared screen is really getting through ─────────

@@ -6,7 +6,7 @@
 Writes into client/public/games/:
   suits.png     clubs, diamonds, spades, hearts: 11x11 each, white on clear. Used as a mask, so the page gives each
                 its colour (red or black on a card, the app colour elsewhere).
-  marks.png     16x16 each, white on clear, also masks: a robot head (a computer player), a hand of cards, a
+  marks         (written to client/src/game-marks.png, for the build to name) 16x16 each, white on clear, also masks: a robot head (a computer player), a hand of cards, a
                 mancala board.
   chess.png     16x16 each: pawn, knight, bishop, rook, queen, king; white on the top row, black on the bottom.
   checkers.png  16x16 each: red piece, red king, white piece, white king.
@@ -18,6 +18,7 @@ Writes into client/public/games/:
 and art/games-preview.png and art/mahjong-preview.png, everything enlarged on the colours it is shown on. Look at
 those before shipping a change: a shape that reads at 8x can still be mush at the size it is used.
 """
+import math
 import os
 
 from PIL import Image
@@ -195,6 +196,64 @@ MARKS.update({
                      ('fill', _box(7.2, 7.2, 8.8, 8.8)), ('fill', _box(2.6, 11.6, 4.4, 13.4)), ('clear', _box(3.4, 12.4, 3.6, 12.6)), ('fill', _box(11.6, 11.6, 13.4, 13.4))),
 })
 
+# The places out by bus and on foot (client/src/basement: gokart, cages, archery, tennis, carnival, arcade, beach, drivein),
+# each in the Play Games list: a go-kart and its driver; a bat and a ball; a target with an arrow in the gold; a tennis
+# racket and its ball; the high striker's bell on its pole, the puck on the way up; skee-ball's rings and a ball; an air
+# hockey mallet and puck; the claw with a plush under it; a volleyball; a film reel (the drive-in's trivia); a sandcastle.
+_inner = lambda x, y: ((x - 6.5) / 4.4) ** 2 + ((y - 6.5) / 4.4) ** 2 <= 1
+MARKS.update({
+    'kart': [
+        '................', '................', '........###.....', '.......#####....',
+        '.......##..#....', '.......#####....', '..##....###.....', '..##...####.....',
+        '.#############..', '################', '.##############.', '.###.......###..',
+        '#####.....#####.', '#####.....#####.', '.###.......###..', '................'],
+    'bat': _drawn(('fill', _line(2.4, 13.6, 13.2, 2.8, 2.0)), ('fill', _line(7.6, 8.4, 13.2, 2.8, 3.8)), ('fill', _disc(13.4, 2.6, 1.9)),
+                  ('fill', _box(0.8, 13.2, 3.6, 15.2)), ('fill', _disc(3.6, 3.6, 2.8)), ('clear', _box(2.4, 3.2, 4.8, 3.9))),
+    'target': _drawn(('fill', _disc(7.0, 9.0, 7.0)), ('clear', _disc(7.0, 9.0, 5.4)), ('fill', _disc(7.0, 9.0, 3.8)), ('clear', _disc(7.0, 9.0, 2.2)),
+                     ('fill', _disc(7.0, 9.0, 1.0)), ('fill', _line(7.0, 9.0, 13.6, 2.4, 1.2)), ('fill', _tri((12.0, 0.2), (16.0, 0.2), (16.0, 4.2))),
+                     ('clear', _line(12.6, 0.6, 15.6, 3.6, 0.5))),
+    'racket': _drawn(('fill', lambda x, y: ((x - 6.5) / 5.8) ** 2 + ((y - 6.5) / 5.8) ** 2 <= 1), ('clear', _inner),
+                     ('fill', lambda x, y: _inner(x, y) and (int(x) % 3 == 0 or int(y) % 3 == 0)),
+                     ('fill', _line(10.6, 10.6, 15.0, 15.0, 2.4)), ('fill', _disc(13.4, 2.6, 2.1))),
+    'bell': _drawn(('fill', lambda x, y: 0.5 <= y <= 4.6 and abs(x - 8) <= 1.2 + (y - 0.5) * 0.7), ('fill', _box(3.8, 4.6, 12.2, 5.8)),
+                   ('fill', _box(7.2, 5.8, 8.8, 14.5)), ('fill', _box(5.0, 9.0, 11.0, 10.8)), ('fill', _box(3.0, 14.2, 13.0, 16.0))),
+    'skee': _drawn(('fill', lambda x, y: ((x - 8) / 7.6) ** 2 + ((y - 5.5) / 4.6) ** 2 <= 1), ('clear', lambda x, y: ((x - 8) / 6.2) ** 2 + ((y - 5.5) / 3.5) ** 2 <= 1),
+                   ('fill', lambda x, y: ((x - 8) / 4.6) ** 2 + ((y - 5.5) / 2.5) ** 2 <= 1), ('clear', lambda x, y: ((x - 8) / 3.0) ** 2 + ((y - 5.5) / 1.5) ** 2 <= 1),
+                   ('fill', _disc(8, 5.5, 1.1)), ('fill', _disc(8, 13.2, 2.8))),
+    'puck': _drawn(('fill', _disc(5.8, 10.2, 5.2)), ('clear', _ring(5.8, 10.2, 3.4, 0.55)), ('fill', _disc(5.8, 10.2, 1.9)),
+                   ('fill', lambda x, y: ((x - 12.6) / 3.2) ** 2 + ((y - 3.6) / 2.2) ** 2 <= 1)),
+    'claw': _drawn(('fill', _box(7.3, 0, 8.7, 4.5)), ('fill', _box(5.0, 4.5, 11.0, 7.2)), ('fill', _line(6.0, 7.0, 3.0, 10.6, 1.6)),
+                   ('fill', _line(3.0, 10.6, 4.6, 12.6, 1.6)), ('fill', _line(10.0, 7.0, 13.0, 10.6, 1.6)), ('fill', _line(13.0, 10.6, 11.4, 12.6, 1.6)),
+                   ('fill', _disc(8, 13.4, 2.4)), ('fill', _disc(6.4, 11.4, 1.0)), ('fill', _disc(9.6, 11.4, 1.0))),
+    'volley': _drawn(('fill', _disc(8, 8, 7.5)), ('clear', _ring(0.5, 2.0, 9.0, 0.6)), ('clear', _ring(15.5, 4.0, 8.0, 0.6)), ('clear', _ring(8.0, 19.0, 9.0, 0.6))),
+    'reel': _drawn(('fill', _disc(8, 8, 7.5)), *[('clear', _disc(8 + 4.2 * math.cos(a), 8 + 4.2 * math.sin(a), 1.9)) for a in [k * 2 * math.pi / 5 - math.pi / 2 for k in range(5)]],
+                   ('clear', _disc(8, 8, 0.9))),
+    'castle': [
+        '........##......', '........#.......', '......#.#.#.....', '......#####.....',
+        '.#.#..#####.#.#.', '.###..#####.###.', '.###..##.##.###.', '.##############.',
+        '.##############.', '.######..######.', '.######..######.', '.######..######.',
+        '################', '################', '................', '................'],
+})
+
+# The diner (client/src/basement/diner.tsx): the grill, a spatula beside a burger.
+MARKS.update({
+    'grill': [
+        '................', '.######...####..', '.#.#.##..######.', '.#.#.##.........',
+        '.######..######.', '...##....######.', '....##....####..', '.....##.........',
+        '......##........', '.......##.......', '........###.....', '.........###....',
+        '..........####..', '...........####.', '............###.', '................'],
+})
+
+# The hot springs (client/src/basement/springs.tsx): the cold plunge, a round head (eyes, an O of a mouth) clear of the
+# rim of a hooped barrel, a gap at its neck.
+MARKS.update({
+    'plunge': [
+        '.....######.....', '....########....', '...##########...', '...##.####.##...',
+        '...##########...', '....###..###....', '.....######.....', '................',
+        '.##############.', '.#............#.', '..############..', '..############..',
+        '..#..........#..', '..############..', '...##########...', '................'],
+})
+
 # ── mahjong ──
 TILE_W, TILE_H = 18, 24            # with its outline; the face inside is 16 by 22
 FACE, INK, BLUE, RED, GREEN, FAINT = (244, 241, 228), (27, 28, 34), (38, 84, 168), (200, 40, 40), (30, 130, 70), (70, 96, 150)
@@ -367,7 +426,9 @@ def main():
     suits = row_of([mask(SUITS[s], 11) for s in 'CDSH'])
     suits.save(os.path.join(out, 'suits.png'))
     marks = row_of([mask(MARKS[m], 16) for m in MARKS])
-    marks.save(os.path.join(out, 'marks.png'))
+    # (in client/src, where each build names it anew: at a fixed address Cloudflare keeps a picture four hours, and a sheet
+    # with marks added must never be drawn from the old one)
+    marks.save(os.path.join(root, 'client', 'src', 'game-marks.png'))
 
     chess = Image.new('RGBA', (96, 32), (0, 0, 0, 0))
     for r, side in enumerate('wb'):

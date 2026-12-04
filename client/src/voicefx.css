@@ -1,5 +1,5 @@
 /* ── the voice changer (components/VoiceFx.tsx) ── */
-.voicebar-buttons:has(.vfx) { grid-template-columns: repeat(4, 1fr); }
+
 .vfx { position: relative; display: flex; min-width: 0; }
 .voicebar-buttons .vfx > button { padding: 7px 0; }
 .vfx .vfx-hold { flex: 1; min-width: 0; display: grid; place-items: center; border-top-right-radius: 0; border-bottom-right-radius: 0; touch-action: none; user-select: none; }

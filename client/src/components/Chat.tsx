@@ -1,6 +1,7 @@
 import { personColor } from '../sprites';
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { api, upload } from '../api';
 import { jumpTo, loadMessages, markRead, mentionsMe, openText, openThread, send, sendMessage, SPOILER, toast, useStore, veiled } from '../store';
 import { applyTheme, sanitizeTheme } from '../theme';
@@ -187,6 +188,32 @@ function AttachmentView({ a, at }: { a: Attachment; at: number }) {
 
 const QUICK: IconName[] = ['thumb', 'lol', 'heart', 'fire', 'wow', 'sad', 'skull', 'party'];
 /** Reactions are stored as ":name:" and drawn with the app's own icons; anything else is shown as typed. */
+/** The reaction picker, drawn over everything (in a layer of its own on the page, not inside the chat panel, which
+ *  used to cut it off at its edge): under the message's tools, right edges lined up, kept inside the window. */
+function QuickPicker({ at, box, onPick }: { at: HTMLElement | null; box: RefObject<HTMLDivElement | null>; onPick: (e: string) => void }) {
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const a = at?.getBoundingClientRect(), b = box.current?.getBoundingClientRect();
+      if (!a || !b) return;
+      const left = Math.max(4, Math.min(window.innerWidth - b.width - 4, a.right - b.width));
+      const below = a.bottom + 2;
+      const top = below + b.height > window.innerHeight - 4 ? Math.max(4, a.top - b.height - 2) : below;      // no room below: above
+      setPos((p) => (p && p.left === left && p.top === top ? p : { left, top }));
+    };
+    place();
+    window.addEventListener('resize', place);
+    document.addEventListener('scroll', place, true);
+    return () => { window.removeEventListener('resize', place); document.removeEventListener('scroll', place, true); };
+  }, [at, box]);
+  return createPortal(
+    <div className="quick" ref={box} style={{ position: 'fixed', right: 'auto', left: pos?.left ?? -9999, top: pos?.top ?? -9999, zIndex: 9000 }}>
+      {QUICK.map((e) => <button key={e} title={e} onClick={() => onPick(e)}><Icon name={e} size={20} /></button>)}
+    </div>,
+    document.body,
+  );
+}
+
 const reaction = (code: string) => {
   const name = /^:(\w+):$/.exec(code)?.[1] as IconName | undefined;
   return name && ICON_NAMES.includes(name) ? <Icon name={name} size={16} /> : code;
@@ -202,12 +229,13 @@ const MessageRow = memo(function MessageRow({ m, head, users, meId, admin, keys 
   const [picking, setPicking] = useState(false);
   const tapped = useTapped((s) => s.id === m.id);
   const tools = useRef<HTMLDivElement>(null);
+  const quick = useRef<HTMLDivElement>(null);
   const leaving = useRef(0);
   // The reaction picker used to shut the moment the pointer slipped off it. Now it stays until a reaction is picked,
   // something else is clicked, Escape is pressed, or the pointer has been off the whole message for a second and a half.
   useEffect(() => {
     if (!picking) return;
-    const away = (e: PointerEvent) => { if (!tools.current?.contains(e.target as Node)) setPicking(false); };
+    const away = (e: PointerEvent) => { if (!tools.current?.contains(e.target as Node) && !quick.current?.contains(e.target as Node)) setPicking(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setPicking(false); };
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', esc);
@@ -267,9 +295,7 @@ const MessageRow = memo(function MessageRow({ m, head, users, meId, admin, keys 
         {!keys?.inThread && !m.threadId && <button title="Reply in a thread" onClick={() => void openThread(m.id)}><Icon name="mail" size={12} /></button>}
         {m.userId === meId && <button title="Edit" onClick={() => setEditing(m.content)}><Icon name="pencil" size={12} /></button>}
         {(m.userId === meId || admin) && <SureButton title="Delete" onSure={() => send({ t: 'delete', id: m.id })}><Icon name="trash" size={12} /></SureButton>}
-        {picking && <div className="quick">
-          {QUICK.map((e) => <button key={e} title={e} onClick={() => { send({ t: 'react', id: m.id, emoji: `:${e}:` }); setPicking(false); }}><Icon name={e} size={20} /></button>)}
-        </div>}
+        {picking && <QuickPicker at={tools.current} box={quick} onPick={(e) => { send({ t: 'react', id: m.id, emoji: `:${e}:` }); setPicking(false); }} />}
       </div>
     </div>
   );

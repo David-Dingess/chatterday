@@ -1,0 +1,108 @@
+/* The boardwalk arcade (arcade.tsx). Everything is in the room's own dots. */
+.arcade-sea, .arcade-boat, .arcade-gull, .arcade-skeescore, .arcade-skeeball, .arcade-skeewho, .arcade-clawbox, .arcade-plush, .arcade-claw,
+.arcade-claw i, .arcade-puck, .arcade-mallet, .arcade-hkscore, .arcade-hkflash, .arcade-screen, .arcade-pinlights, .arcade-board, .arcade-bubble,
+.arcade-dusk, .arcade-bulbs, .arcade-bulbs i, .arcade-glow, .arcade-pierlamp, .arcade-window, .arcade-signword, .arcade-screenglow, .arcade-last,
+.arcade-hot, .arcade-relit, .arcade-tix, .arcade-panel { position: absolute; display: block; }
+
+/* the sea: its moving glints (a canvas a dot to a pixel, like the picture) and the boat, cut to where the sea shows */
+.arcade-sea { overflow: hidden; pointer-events: none; -webkit-mask-image: url(/basement/arcade/sea.png); mask-image: url(/basement/arcade/sea.png);
+  -webkit-mask-size: 528px 334px; mask-size: 528px 334px; -webkit-mask-position: 0 0; mask-position: 0 0; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.arcade-sea canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.arcade-boat { left: 0; top: 0; background: url(/basement/arcade/boat.png) 0 0 no-repeat; image-rendering: pixelated; will-change: transform; }
+.arcade-gull { left: 0; top: 0; cursor: pointer; background: url(/basement/arcade/gull.png) 0 0 no-repeat; image-rendering: pixelated; will-change: transform; transform-origin: 50% 50%; }
+
+/* skee-ball: the score windows, the ball rolling up the lane, whose game it is */
+.arcade-skeescore { padding: 0; font-family: VT323, monospace; font-size: 6.4px; line-height: 6px; text-align: center; font-weight: 400; color: #ff6a4a;
+  text-shadow: 0 0 2px rgba(255, 90, 60, 0.8); pointer-events: none; letter-spacing: 0.3px; }
+.arcade-skeescore.idle { color: #ffd84a; text-shadow: 0 0 2px rgba(255, 216, 74, 0.8); animation: arcade-blink 1.4s steps(2) infinite; }
+@keyframes arcade-blink { 0% { opacity: 1; } 100% { opacity: 0.25; } }
+.arcade-skeeball { left: 0; top: 0; width: 3px; height: 3px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #e8dcc8 45%, #8a7c66); pointer-events: none; will-change: transform; }
+.arcade-skeewho { transform: translateX(-50%); font-size: 4.6px; font-weight: 700; line-height: 1; padding: 0.5px 2px; color: #fff; background: rgba(20, 12, 40, 0.75);
+  border-radius: 1px; white-space: nowrap; pointer-events: none; }
+
+/* the claw machine: the plush (little round toys) and the claw on its cable */
+.arcade-clawbox { overflow: hidden; pointer-events: none; }
+.arcade-plush { width: 5px; height: 4px; border-radius: 45% 45% 40% 40%; border: 0.5px solid; box-sizing: border-box; box-shadow: inset 0.8px 0.8px 0 rgba(255, 255, 255, 0.45); }
+.arcade-claw { left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+.arcade-claw i:first-child { left: -0.25px; top: 0; width: 0.5px; height: 3px; background: #2a2a30; }
+.arcade-clawhead { left: -2px; top: 0; width: 4px; height: 3px; border: 0.6px solid #dfe3e8; border-top: 1.2px solid #c8ccd4; border-radius: 0 0 1px 1px; box-sizing: border-box; }
+.arcade-clawhead.open { left: -2.5px; width: 5px; border-radius: 0 0 2px 2px; }
+
+/* air hockey: the puck, the mallets, the score windows */
+.arcade-puck { left: 0; top: 0; width: 3px; height: 2.4px; border-radius: 50%; background: #1c1c22; box-shadow: 0 0.4px 0 #000; pointer-events: none; will-change: transform; }
+.arcade-mallet { left: 0; top: 0; width: 5px; height: 4px; border-radius: 50%; pointer-events: none; will-change: transform; box-shadow: 0 0.6px 0 rgba(0, 0, 0, 0.5); }
+.arcade-mallet.s0 { background: radial-gradient(circle at 35% 35%, #ffb0b0, #e8343a 50%, #8a1a14); }
+.arcade-mallet.s1 { background: radial-gradient(circle at 35% 35%, #b0d0ff, #2f7ae0 50%, #14306a); }
+.arcade-hkscore { font-family: VT323, monospace; font-size: 6px; line-height: 5px; text-align: center; font-weight: 400; pointer-events: none; }
+.arcade-hkscore.s0 { color: #ff6a6a; text-shadow: 0 0 2px rgba(255, 90, 90, 0.8); }
+.arcade-hkscore.s1 { color: #6ab0ff; text-shadow: 0 0 2px rgba(90, 160, 255, 0.8); }
+.arcade-hkflash { pointer-events: none; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 240, 160, 0.9), transparent); }
+
+/* the cabinets' screens in attract mode, the pinball's lights */
+.arcade-screen { pointer-events: none; background-size: 200% 200%; animation: arcade-attract 3.2s linear infinite; mix-blend-mode: screen; opacity: 0.85; }
+.arcade-screen.k0 { background-image: linear-gradient(135deg, rgba(40, 120, 255, 0.0) 0 30%, rgba(120, 220, 255, 0.9) 31% 33%, rgba(40, 120, 255, 0) 34% 60%, rgba(255, 220, 90, 0.8) 61% 63%, rgba(0, 0, 0, 0) 64%); }
+.arcade-screen.k1 { background-image: repeating-linear-gradient(90deg, rgba(60, 255, 120, 0.0) 0 2px, rgba(60, 255, 120, 0.55) 2px 3px), linear-gradient(rgba(255, 240, 90, 0.6), rgba(255, 240, 90, 0) 30%);
+  animation-duration: 1.6s; }
+@keyframes arcade-attract { from { background-position: 0 0; } to { background-position: 100% 100%; } }
+.arcade-pinlights { pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle at 20% 30%, rgba(255, 220, 80, 0.9) 0 1px, transparent 1.6px),
+  radial-gradient(circle at 50% 70%, rgba(255, 90, 90, 0.9) 0 1px, transparent 1.6px), radial-gradient(circle at 80% 35%, rgba(90, 200, 255, 0.9) 0 1px, transparent 1.6px);
+  animation: arcade-blink 0.9s steps(2) infinite; }
+
+/* the board of high scores */
+.arcade-board { display: flex; flex-direction: column; justify-content: space-around; padding: 1px 2px; pointer-events: none; font-family: VT323, monospace; font-size: 6.6px; line-height: 7px; color: #e8ecf4; overflow: hidden; }
+.arcade-board span { display: flex; white-space: nowrap; overflow: hidden; gap: 2px; }
+.arcade-board em { font-style: normal; color: #ffd84a; width: 17px; flex: none; }
+.arcade-board b { font-weight: 400; margin-left: auto; color: #8affa0; }
+.arcade-board s { text-decoration: none; opacity: 0.5; }
+.arcade-board.lit { text-shadow: 0 0 2px rgba(200, 220, 255, 0.55); }
+
+.arcade-bubble { transform: translate(-50%, -100%); max-width: 120px; width: max-content; padding: 2px 4px; font-size: 5.5px; font-weight: 600; line-height: 1.3; color: #2a1a14;
+  background: #fffbe8; border: 1px solid #c8a040; border-radius: 3px; pointer-events: none; animation: arcade-rise 6s ease-out forwards; }
+@keyframes arcade-rise { from { opacity: 0; } 5% { opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
+
+/* night: dark, with holes where the lamps and the hall throw their light; the bulbs chasing, the neon, the screens */
+.arcade-dusk { background: rgb(6, 10, 30); pointer-events: none; transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.arcade-bulbs { left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.arcade-bulbs i { width: 2px; height: 2px; border-radius: 50%; background: #fff4c0; box-shadow: 0 0 3px 1px rgba(255, 210, 110, 0.75); animation: arcade-chase 1.2s steps(2) infinite; }
+@keyframes arcade-chase { 0% { opacity: 1; } 100% { opacity: 0.45; } }
+.arcade-glow { pointer-events: none; mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 250, 230, 0.95), rgba(255, 230, 170, 0.3) 45%, transparent); }
+.arcade-pierlamp { width: 3px; height: 3px; border-radius: 50%; pointer-events: none; background: #fff6c8; box-shadow: 0 0 3px 1px rgba(255, 220, 140, 0.8); }
+.arcade-window { pointer-events: none; mix-blend-mode: screen; background: linear-gradient(rgba(255, 140, 220, 0.6), rgba(120, 200, 255, 0.45)); }
+.arcade-signword { pointer-events: none; mix-blend-mode: screen; border-radius: 2px; background: radial-gradient(closest-side, rgba(255, 200, 170, 0.45), rgba(255, 90, 80, 0.2) 70%, transparent);
+  animation: arcade-neon 4s infinite; }
+.arcade-signword.k1 { animation-delay: -1.3s; }
+@keyframes arcade-neon { 0%, 46%, 50%, 54%, 100% { opacity: 1; } 48%, 52% { opacity: 0.35; } }
+.arcade-screenglow { pointer-events: none; mix-blend-mode: screen; border-radius: 3px; background: radial-gradient(closest-side, rgba(140, 200, 255, 0.75), transparent); }
+
+.arcade-last { left: 50%; top: 3px; transform: translateX(-50%); font-size: 6px; font-weight: 400; line-height: 1; padding: 2px 4px; background: rgba(0, 0, 0, 0.72); color: #f2e6cc;
+  border-radius: 2px; white-space: nowrap; pointer-events: none; }
+.arcade-hot { cursor: pointer; }
+.arcade-tix { right: 3px; top: 3px; font-size: 6px; font-weight: 700; line-height: 1; padding: 2px 4px; background: rgba(20, 10, 30, 0.78); color: #ffd84a; border: 1px solid #d8b040; border-radius: 2px; cursor: default; }
+
+/* the big views (skee-ball, the claw, air hockey, the binoculars, the pinball): in the room's place, as the game room's */
+
+/* the panels: the prize counter, the records, the binoculars */
+.arcade-panel { left: 50%; top: 20px; transform: translateX(-50%); width: 200px; padding: 6px 9px 8px; color: #f4f1e6; background: rgba(14, 10, 30, 0.95); border: 1px solid #e8489a;
+  box-shadow: 0 0 0 1px #4ae0f0, 2px 3px 0 rgba(0, 0, 0, 0.4); font-size: 7px; line-height: 1.4; }
+.arcade-panel h4 { margin: 0 0 2px; font-size: 7.5px; color: #ffd84a; letter-spacing: 0.4px; text-transform: uppercase; }
+.arcade-panel span + h4, .arcade-panel p + h4 { margin-top: 5px; }
+.arcade-panel span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.arcade-panel em { font-style: normal; color: #ffd84a; width: 10px; text-align: right; flex: none; }
+.arcade-panel b { margin-left: auto; font-weight: 400; color: #8affa0; }
+.arcade-panel i { margin-left: auto; color: #b8a8c8; font-style: normal; font-size: 5.5px; overflow: hidden; text-overflow: ellipsis; max-width: 70px; }
+.arcade-panel b + i { margin-left: 4px; }
+.arcade-panel span.me { color: #ffe9a0; }
+.arcade-panel span.none { opacity: 0.6; }
+.arcade-panel p { margin: 4px 0 0; color: #c8b8dc; white-space: normal; }
+.arcade-panel p.you { margin: 0 0 4px; }
+.arcade-panel p.you b { margin: 0; color: #ffd84a; font-weight: 700; }
+.arcade-panel p.rare { font-size: 6px; color: #ffe070; }
+
+/* neon and lit signs at night: their own dots of the picture, over the dark, bright and glowing */
+.arcade-relit { pointer-events: none; background-image: url(/basement/arcade/base.png); background-size: 528px 334px; background-repeat: no-repeat; image-rendering: pixelated;
+  filter: brightness(1.35) saturate(1.2) drop-shadow(0 0 1.5px rgba(255, 140, 220, 0.9)) drop-shadow(0 0 3px rgba(120, 220, 255, 0.5)); }
+.funland-full .funland-canvas { display: block; background: #0a0614; touch-action: none; user-select: none; }
+.funland-full .funland-tix { font-size: 18px; color: var(--muted); }
+.funland-full .funland-tix b { color: var(--accent); }
+.funland-full .funland-hold { user-select: none; touch-action: none; }
+.funland-full .funland-foot { margin: 6px 0 0; color: var(--muted); font-size: 16px; text-align: center; }

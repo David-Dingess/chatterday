@@ -208,7 +208,9 @@ export function putt(h: Hole, from: P, angle: number, power: number, t0: number,
     }
     q.wasOnRamp = onRamp;
     for (const wl of walls) bounce(b, wl);
-    if (h.windmill && sails(h, t).shut) { const m = h.windmill; bounce(b, [[m.x - m.door / 2, m.y], [m.x + m.door / 2, m.y]], 0.5); }
+    // the sails turn on the front of the mill: they shut the door only on a ball out in front of it. One already in
+    // under the mill, or coming back out through it from behind, has the sails in front of it and goes under them
+    if (h.windmill && sails(h, t).shut && b.y >= h.windmill.y) { const m = h.windmill; bounce(b, [[m.x - m.door / 2, m.y], [m.x + m.door / 2, m.y]], 0.5); }
     for (const s of h.sliders ?? []) { const v = sliderAt(s, t); for (const e of box(v.x, v.y, s.w, s.h)) bounce(b, e, 0.7, v.vx, v.vy); }
     for (const gt of h.gates ?? []) flap(b, gt);
     // a sweeper: the bar knocks the ball on as fast as the part of it that struck is going (faster out at the tips)

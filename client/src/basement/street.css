@@ -1,0 +1,51 @@
+/* The front yard and the street (street.tsx). Everything is in the room's own dots. */
+.street-traffic { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.street-car, .street-ball, .street-ball-shadow, .street-net, .street-flag, .street-wet, .street-water, .street-dusk, .street-glow, .street-bulb,
+.street-window, .street-hot, .street-release, .street-word, .street-last, .street-meter { position: absolute; display: block; }
+
+/* the traffic: a car or the bus from its sheet, placed by the page each frame (its wheels on the lane) */
+.street-car { left: 0; top: 0; pointer-events: none; will-change: transform; transition: opacity 0.2s linear; }
+.street-pic { position: absolute; inset: 0; display: block; background: url(/basement/street/cars.png) 0 0 no-repeat; image-rendering: pixelated; }
+.street-pic.bus { background-image: url(/basement/street/bus.png); }
+.street-pic.east { transform: scaleX(-1); }
+/* its headlights after dark: a pale cone out ahead of the nose, over the night */
+.street-beam { position: absolute; left: -34px; width: 36px; height: 14px; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(ellipse 100% 50% at 100% 50%, rgba(255, 244, 200, 0.75), rgba(255, 236, 180, 0.2) 60%, transparent); transition: opacity 2s linear; }
+.street-beam.east { left: auto; right: -34px; background: radial-gradient(ellipse 100% 50% at 0% 50%, rgba(255, 244, 200, 0.75), rgba(255, 236, 180, 0.2) 60%, transparent); }
+/* a toot at whoever is in the road */
+.street-honk { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); font-size: 6px; line-height: 1; font-weight: 700; padding: 1px 2px; color: #1a1a1e; background: #ffe48a;
+  border: 1px solid #1a1a1e; border-radius: 2px; white-space: nowrap; opacity: 0; transition: opacity 0.15s; }
+/* the bus's doors open at the stop: the dark of the step inside */
+.street-door { position: absolute; background: linear-gradient(#1a1d26, #2a2e3a 70%, #50545e); opacity: 0; transition: opacity 0.12s; }
+
+/* hoops */
+.street-ball { left: 0; top: 0; background: url(/basement/street/ball.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; animation: street-spin 0.36s steps(4) infinite; will-change: transform; }
+@keyframes street-spin { to { background-position-x: -36px; } }
+.street-ball-shadow { left: 0; top: 0; width: 6px; height: 2px; border-radius: 50%; background: rgba(10, 20, 30, 0.9); pointer-events: none; z-index: 3; will-change: transform; }
+.street-net { background: url(/basement/street/net.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; }
+/* the marker swinging over the shooter's head: the bar, the window that goes in, the pure middle, the marker */
+.street-meter { width: 32px; height: 5px; background: #1a1a1e; border: 1px solid #f4f1e6; border-radius: 1px; pointer-events: none; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4); }
+.street-meter .win { position: absolute; top: 0; bottom: 0; background: #3f9a4a; }
+.street-meter .pure { position: absolute; top: 0; bottom: 0; background: #f2c230; }
+.street-meter .mark { position: absolute; top: -2px; width: 1px; height: 9px; margin-left: -0.5px; background: #fff; box-shadow: 0 0 0 0.5px #1a1a1e; }
+.street-word { transform: translateX(-50%); font-size: 7px; line-height: 1; font-weight: 700; letter-spacing: 0.5px; color: #e8e8e8; text-shadow: 1px 1px 0 #1a1a1e, -1px 0 0 #1a1a1e, 0 -1px 0 #1a1a1e;
+  white-space: nowrap; pointer-events: none; animation: street-word 1.9s ease-out forwards; }
+.street-word.made { color: #ffd24a; }
+@keyframes street-word { 0% { transform: translate(-50%, 4px) scale(0.6); opacity: 0; } 12% { transform: translate(-50%, 0) scale(1.15); opacity: 1; } 22% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { transform: translate(-50%, -8px); opacity: 0; } }
+.street-last { left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 6px; font-weight: 400; line-height: 1; padding: 2px 4px; background: rgba(0, 0, 0, 0.72); color: #f2e6cc; border-radius: 2px; white-space: nowrap; pointer-events: none; }
+
+/* the mailbox's flag */
+.street-flag { background: url(/basement/street/flag.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; }
+
+/* the sprinkler: its water, and the lawn dark where it lands */
+.street-water { image-rendering: pixelated; pointer-events: none; }
+.street-wet { border-radius: 50%; background: radial-gradient(closest-side, rgba(16, 52, 30, 0.75), rgba(16, 52, 30, 0.45) 60%, transparent); pointer-events: none; z-index: 1; transition: opacity 2s linear; }
+
+/* night: dark, with holes where the lamps are; their glow over it; the windows lit */
+.street-dusk { background: rgb(6, 10, 34); pointer-events: none; transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.street-glow { pointer-events: none; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 226, 150, 0.5), rgba(255, 200, 120, 0.14) 55%, transparent); }
+.street-bulb { width: 8px; height: 8px; border-radius: 50%; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 250, 220, 0.95), rgba(255, 220, 140, 0.4) 60%, transparent); }
+.street-window { pointer-events: none; mix-blend-mode: screen; background: linear-gradient(rgba(255, 200, 110, 0.75), rgba(255, 176, 90, 0.55)); }
+
+.street-hot { cursor: pointer; }
+.street-release { cursor: crosshair; }

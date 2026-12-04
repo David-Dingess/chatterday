@@ -7,16 +7,21 @@ import { deskPics, houseDay, ledOf, marksOf, mouthOpen, nudeSheetOf, personColor
 import type { SpriteRow } from '../sprites';
 import { hooks, send, setPrefs, useStore, veiled } from '../store';
 import type { Toss } from '../store';
-import { DOORS, drawn, FIT_LIST, FITS, goFloor } from '../basement';
+import { aimed, BUS_HOME, BUS_STOPS, busAsk, DOORS, drawn, eaten, FIT_LIST, FITS, goFloor, held, lifted, swung } from '../basement';
+import '../basement/bus.css';
+import { BusRun, leadFor, myRide, onBus, RIDE } from '../basement/busride';
 import type { Fit, FitLayout } from '../basement';
 import { aimDots, GROW, MAX_PULL } from '../toss';
-import { aimDots as kickDots, aimOf } from '../kick';
+import { AIM_STEP, aimLayers, drawDart, faceFor, fire, Hearts } from '../nerf';
+import type { AimView } from '../draw/avatar';
+import type { NerfShot } from '../store';
 import type { Message, Place, Presence, User, Weather } from '../types';
 import { watchScreens } from '../voice';
 import { askableGame, askedAt, askToShare } from '../askshare';
 import { BOARD_H, BOARD_W, paint, watchBoard } from '../board';
 import { Icon, presenceText } from './ui';
 import { clickRadio, closeRadio, RadioMenu, radioSays } from './Music';
+import { ScenePlayer } from './ScenePlayer';
 import { WallMirror } from './Mirror';
 import { SudokuTable } from './Sudoku';
 import { BirthdayCake, BirthdayNeon } from '../birthday';
@@ -33,12 +38,22 @@ import { pageRect } from '../device';
 // of seats (and their bed) at each end rather than sliding through the furniture.
 
 type Pt = { x: number; y: number };
+/** The most places the stairs' and the bus stop's menus show at once: past that they scroll, a bar down the side
+ *  (styles.css .stairs-menu). (2026-11-24: "show only 4 options and scroll to see more") */
+const MENU_ROWS = 4;
+/** Cut a places menu off after its first MENU_ROWS buttons, so the rest scroll. */
+const menuRows = (el: HTMLDivElement | null) => {
+  if (!el) return;
+  const b = el.querySelectorAll('button');
+  el.classList.toggle('scrolls', b.length > MENU_ROWS);
+  el.style.maxHeight = b.length > MENU_ROWS ? `${(b[MENU_ROWS - 1] as HTMLElement).offsetTop + (b[MENU_ROWS - 1] as HTMLElement).offsetHeight + 3}px` : '';
+};
 type Anim = { row: SpriteRow; first: number; frames: number; ms: number; flip?: boolean };
-type Fx = '' | 'sleep' | 'doze' | 'loo' | 'cook' | 'gone' | 'spin' | 'laugh' | 'cry' | 'stars' | 'hearts' | 'clap' | 'sweep' | 'sweat' | 'shower' | 'phone' | 'call' | 'vcall';
+type Fx = '' | 'sleep' | 'doze' | 'loo' | 'cook' | 'gone' | 'spin' | 'laugh' | 'cry' | 'stars' | 'hearts' | 'clap' | 'sweep' | 'sweat' | 'shower' | 'phone' | 'book' | 'call' | 'vcall';
 type Goal = Pt & { key: string; ax: number; ay: number; anim: Anim; fx: Fx; reach: number; speed?: number; stay?: boolean };
 /** el, px, py, mouth: the element they were last drawn on and what was last written to it, so a frame in which nothing changed writes nothing. */
 /** got: the drink (by its `since`) they have been to the fridge for; fridgeAt: when they got there for the one they are fetching; drink: the one last drawn in their hand. */
-type Actor = Pt & { path: Pt[]; goal: Goal; arrived: boolean; shown: string; el?: HTMLElement; px?: number; py?: number; mouth?: string; got?: number; fridgeAt?: number; drink?: string; face?: SpriteRow; dy?: number; clip?: number };
+type Actor = Pt & { aimKey?: string; muzzle?: [number, number]; path: Pt[]; goal: Goal; arrived: boolean; shown: string; el?: HTMLElement; px?: number; py?: number; mouth?: string; got?: number; fridgeAt?: number; /** the place their status gives them (not a trip to the fridge): kept while it still suits them */ home?: string; drink?: string; face?: SpriteRow; dy?: number; clip?: number };
 type Spot = { x: number; y: number; ax?: number; ay?: number };
 /** The pets. Anybody may have one: they build it themselves, and it is in the room while they are in a voice chat. A
  *  pet goes by its owner's id everywhere (here, and in what the server passes on). */
@@ -52,7 +67,7 @@ type Pet = Pt & { kind: 'cat' | 'dog'; path: Pt[]; slot: number; pose: 'sit' | '
   /** asleep on its owner's blanket: which desk's bed (and it is drawn over the sleeper there) */
   bed?: number };
 // ── things people can do in the room: on their own, or to and with somebody else ──
-type ActKind = 'dance' | 'cheer' | 'lap' | 'spin' | 'laugh' | 'cry' | 'highfive' | 'hug' | 'punch' | 'pet' | 'kick';
+type ActKind = 'dance' | 'cheer' | 'lap' | 'spin' | 'laugh' | 'cry' | 'highfive' | 'hug' | 'punch' | 'pet';
 const SOLO_ACTS: [ActKind, string][] = [['dance', 'Dance'], ['cheer', 'Jump for joy'], ['lap', 'Run a lap'], ['spin', 'Spin'], ['laugh', 'Laugh'], ['cry', 'Cry']];
 const DUO_ACTS: [ActKind, string][] = [['highfive', 'High five'], ['hug', 'Hug'], ['punch', 'Punch']];
 /** One beat of an action: how long it lasts, and what the one who started it (a) and the other one (b) look like. */
@@ -60,7 +75,7 @@ type Step = { ms: number; a: [Anim, Fx]; b?: [Anim, Fx] };
 /** An action in progress. phase -1 means the people are still walking into place. */
 /** prevA / prevB: what that person was doing, when they do their part right where they are (no stepping away and back). */
 /** pet: the pet being petted, when that is what this is. */
-type Act = { id: number; kind: ActKind; a: string; b: string; pet?: string; aim?: Pt; phase: number; until: number; started: number; spotA: Pt; spotB?: Pt; mirror: boolean; prevA?: Goal; prevB?: Goal };
+type Act = { id: number; kind: ActKind; a: string; b: string; pet?: string; phase: number; until: number; started: number; spotA: Pt; spotB?: Pt; mirror: boolean; prevA?: Goal; prevB?: Goal };
 const GAP: Partial<Record<ActKind, number>> = { highfive: 20, hug: 12, punch: 18 };      // how far apart the two stand
 const LAP: Pt[] = [{ x: 270, y: 300 }, { x: 150, y: 300 }, { x: 160, y: 188 }, { x: 96, y: 180 }, { x: 270, y: 162 }, { x: 366, y: 190 }, { x: 440, y: 300 }, { x: 292, y: 302 }];
 const RUN = 125;                                                                       // pixels a second, on a lap
@@ -78,7 +93,6 @@ function stepsOf(kind: ActKind, m: boolean): Step[] {
     case 'cry': return [{ ms: 4200, a: [loop('idle', 0, 900), 'cry'] }];
     case 'highfive': return [{ ms: 450, a: [a('reach', 0), ''], b: [b('reach', 0), ''] }, { ms: 1100, a: [a('reach', 1), 'clap'], b: [b('reach', 1), ''] }];
     case 'pet': return [{ ms: 3800, a: [a('reach', 2, 2, 380), ''] }];                // leaning in, hand out, stroking
-    case 'kick': return [{ ms: 240, a: [a('punch', 0), ''] }, { ms: 560, a: [a('walk_left', 0), ''] }];      // a leg drawn back, then swung through (the ball goes as the second begins)
     case 'hug': return [{ ms: 3200, a: [a('reach', 2, 2, 700), 'hearts'], b: [b('reach', 2, 2, 700), ''] }];
     case 'punch': return [
       { ms: 380, a: [a('punch', 0), ''], b: [loop('idle', 0, 1000), ''] },
@@ -100,9 +114,12 @@ const scramble = (n: number) => {
 const PET_SPEED = { cat: 34, dog: 44 };                 // pixels a second
 
 /** What somebody can be doing that leaves no hand for the thing they are holding (it is hidden until they are done). */
-const HANDS_BUSY = new Set<Fx>(['sleep', 'shower', 'gone', 'sweep', 'cook', 'phone', 'clap', 'call']);
+const HANDS_BUSY = new Set<Fx>(['sleep', 'shower', 'gone', 'sweep', 'cook', 'phone', 'book', 'clap', 'call']);
 
 const SPEED = 46;                       // pixels a second
+/** Which way somebody sat in each sitting row faces, for the aim row's sitting frames. */
+const SIT_VIEW: Partial<Record<string, AimView>> = { sit_front: 'front', gaming: 'front', drink_sit: 'front', roast: 'front', sit_side: 'side', roast_side: 'side', sit_back: 'back', gaming_back: 'back', roast_back: 'back' };
+const NERF_RUN = 2.2;                   // with a Nerf gun out, people move this much quicker (steered with WASD: ../nerf.tsx)
 const still = (row: SpriteRow, first: number, flip = false): Anim => ({ row, first, frames: 1, ms: 1000, flip });
 const loop = (row: SpriteRow, first: number, ms: number, flip = false): Anim => ({ row, first, frames: 2, ms, flip });
 
@@ -162,7 +179,18 @@ const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = 
 const CINEMA_ORDER = [2, 4, 0, 3, 1, 5];           // every other seat first, from the middle, so nobody is squeezed against a neighbour until they must be
 const LIVING_ORDER = [1, 3, 4, 5, 0, 2];           // two on the sofa with a cushion between them, then the armchairs, then the gaps
 
-type Scene = { now: number; taken: Set<string>; seat: number; movie: boolean; /** in the side room: they sit at the kitchen table */ side: boolean };
+type Scene = { now: number; taken: Set<string>; seat: number; movie: boolean; /** in the side room: they sit at the kitchen table */ side: boolean;
+  /** "With Fam": the living-room seats kept for somebody and their partners, theirs first (fewer than they are, if the room is full) */
+  fam?: Map<string, number[]>;
+  /** Who is being placed, the place they are in (or on their way to) already, and every place somebody is in already
+   *  (key: who). Nobody already sitting somewhere that suits what they are doing is moved for somebody else coming or
+   *  going: they keep it, and only those who need a new place take the first free one. */
+  uid?: string; mine?: string; claims?: Map<string, string> };
+/** Not taken this time round, and nobody else is in it already. */
+const freeFor = (s: Scene, key: string) => !s.taken.has(key) && (s.claims?.get(key) ?? s.uid) === s.uid;
+/** Of `keys`, the one I am in already (if nobody has called it first), else the first free one, else the first nobody has taken. */
+const keepOr = (s: Scene, keys: string[]) => (s.mine && keys.includes(s.mine) && !s.taken.has(s.mine) ? s.mine : undefined)
+  ?? keys.find((k) => freeFor(s, k)) ?? keys.find((k) => !s.taken.has(k));
 
 /** What each piece of furniture that can be clicked says when it is pointed at. */
 const SPOT_SAYS: Record<string, string> = {
@@ -172,7 +200,7 @@ const SPOT_SAYS: Record<string, string> = {
 };
 /** Things to hold, by where they are fetched from: the fridge, the coffee table, the microwave and the media console.
  *  Whatever is chosen is in your hand for half an hour, a coffee two hours (the server counts them), held like a drink, and lifted now
- *  and then (a sip, a bite, a puff). Their pictures are side by side in drinks.png, in the order of CLUB.drinks. */
+ *  and then (a sip, a bite, a puff). Their pictures are side by side in clubhouse-drinks.png, in the order of CLUB.drinks. */
 type Source = 'fridge' | 'coffee' | 'microwave' | 'console' | 'cooler';
 const HELD: Record<Source, { title: string; items: [string, string][] }> = {
   fridge: { title: 'Grab a drink', items: [['beer', 'Beer'], ['coffee', 'Coffee'], ['tiki', 'Tiki drink'], ['water', 'Water'], ['coke', 'Cope Cola']] },
@@ -181,7 +209,60 @@ const HELD: Record<Source, { title: string; items: [string, string][] }> = {
   console: { title: 'Play with a toy', items: [['yoyo', 'Yo-yo'], ['slinky', 'Slinky'], ['spinner', 'Fidget spinner'], ['cube', 'Twisty cube'], ['eightball', 'Magic 8-ball']] },
   cooler: { title: 'From the cooler', items: [['beer', 'Beer'], ['water', 'Water'], ['coke', 'Cope Cola'], ['tiki', 'Tiki drink']] },
 };
+/** Each scene out on the bus has its own, from its cooler, counter, cart, bar or urn (its 'fridge' or 'cooler' spot): what
+ *  suits the place. Counted and kept the same way (server/index.ts DRINKS); the pictures are on the same sheet. */
+const SCENE_HELD: Record<string, { title: string; says: string; items: [string, string][] }> = {
+  street: { title: 'From the cooler', says: 'Grab something from the cooler', items: [['lemonade', 'Lemonade'], ['icepop', 'Ice pop'], ['coke', 'Cope Cola'], ['water', 'Water']] },
+  gokart: { title: 'From the cooler', says: 'Grab a drink from the cooler', items: [['sportsdrink', 'Sports drink'], ['soda', 'Fountain soda'], ['water', 'Water']] },
+  cages: { title: 'Ballpark snacks', says: 'Grab a ballpark snack', items: [['peanuts', 'Peanuts'], ['hotdog', 'Hot dog'], ['soda', 'Fountain soda'], ['beer', 'Beer']] },
+  archery: { title: 'From the cooler', says: 'Grab something from the cooler', items: [['cider', 'Mug of hot cider'], ['apple', 'An apple'], ['water', 'Water']] },
+  tennis: { title: 'Courtside', says: 'Grab something courtside', items: [['lemonade', 'Lemonade'], ['sportsdrink', 'Sports drink'], ['banana', 'A banana'], ['water', 'Water']] },
+  carnival: { title: 'The snack cart', says: 'Get something from the snack cart', items: [['cottoncandy', 'Cotton candy'], ['corndog', 'Corn dog'], ['popcorn', 'Popcorn'], ['soda', 'Fountain soda']] },
+  arcade: { title: 'The kiosk', says: 'Get something at the kiosk', items: [['icecream', 'Ice cream cone'], ['lemonade', 'Lemonade'], ['soda', 'Fountain soda'], ['pizza', 'Pizza slice']] },
+  beach: { title: 'From the cooler', says: 'Grab something from the cooler', items: [['coconut', 'Coconut'], ['shavedice', 'Shaved ice'], ['watermelon', 'Watermelon'], ['water', 'Water']] },
+  drivein: { title: 'The snack bar', says: 'Get something from the snack bar', items: [['popcorn', 'Popcorn'], ['nachos', 'Nachos'], ['soda', 'Fountain soda']] },
+  diner: { title: 'The soda cooler', says: 'Get a drink', items: [['milkshake', 'Milkshake'], ['coffee', 'Coffee'], ['coke', 'Cope Cola'], ['water', 'Water']] },
+  rooftop: { title: 'The bar', says: 'Get a drink', items: [['champagne', 'Champagne'], ['cocktail', 'Cocktail'], ['beer', 'Beer'], ['water', 'Water']] },
+  overlook: { title: 'From the cooler', says: 'Grab something from the cooler', items: [['cocoa', 'Cocoa from the flask'], ['trailmix', 'Trail mix'], ['water', 'Water']] },
+  springs: { title: 'The stand', says: 'Get a drink', items: [['milk', 'Coffee milk'], ['tea', 'Green tea'], ['sake', 'Sake']] },
+  gasstation: { title: 'The drinks cooler', says: 'Grab a drink (the slushie machine is by the counter)', items: [['energy', 'Energy drink'], ['coke', 'Cope Cola'], ['water', 'Water'], ['hotdog', 'Hot dog off the rollers']] },
+  motel: { title: 'The vending machine', says: 'Get something from the machine', items: [['coke', 'Cope Cola'], ['candybar', 'Candy bar'], ['water', 'Water']] },
+  garden: { title: 'The tea tray', says: 'Have some tea', items: [['matcha', 'Matcha'], ['tea', 'Green tea'], ['dango', 'Dango']] },
+  lodge: { title: 'The urn', says: 'Get something hot', items: [['cocoa', 'Hot cocoa'], ['cider', 'Mug of hot cider'], ['coffee', 'Coffee']] },
+  river: { title: 'The bar', says: 'Get a drink', items: [['beer', 'Beer'], ['tiki', 'Tiki drink'], ['watermelon', 'Watermelon'], ['water', 'Water']] },
+  park: { title: 'The cart', says: 'Get something from the cart', items: [['hotdog', 'Hot dog'], ['lemonade', 'Lemonade'], ['icepop', 'Ice pop']] },
+  speakeasy: { title: 'The bar', says: 'Get a drink', items: [['cocktail', 'Cocktail'], ['whiskey', 'Whiskey on the rocks'], ['champagne', 'Champagne'], ['beer', 'Beer']] },
+  studio: { title: 'The fridge', says: 'Grab something from the fridge', items: [['energy', 'Energy drink'], ['coffee', 'Coffee'], ['pizza', 'Cold pizza'], ['water', 'Water']] },
+  library: { title: 'The tea trolley', says: 'Have some tea', items: [['tea', 'Tea'], ['coffee', 'Coffee'], ['cookie', 'A cookie']] },
+  gym: { title: 'The water cooler', says: 'Get a drink', items: [['water', 'Water'], ['protein', 'Protein shake'], ['sportsdrink', 'Sports drink'], ['banana', 'A banana']] },
+  soccer: { title: 'From the cooler', says: 'Grab something from the cooler', items: [['sportsdrink', 'Sports drink'], ['orange', 'Orange slices'], ['water', 'Water']] },
+};
+/** The menu a drinks spot opens: the house's own, or (out on the bus) the scene's. */
+const menuOf = (from: string) => HELD[from as Source] ?? SCENE_HELD[from] ?? HELD.fridge;
+/** How each is used, now and then: tipped to the mouth (a sip: anything not listed), drunk through its straw (held
+ *  upright, the straw at the lips), licked or bitten (lifted, a little tipped), a cigarette's filter put to the lips (a
+ *  puff), or not lifted at all (a toy, played with by the stylesheet; a book or the remote). HOT ones steam. */
+const USE: Record<string, 'straw' | 'lick' | 'bite' | 'puff' | 'toy'> = {
+  soda: 'straw', milkshake: 'straw', slushie: 'straw', coconut: 'straw', cigarette: 'puff', book: 'toy', remote: 'toy',
+  icepop: 'lick', icecream: 'lick', cottoncandy: 'lick', shavedice: 'lick',
+  pizza: 'bite', burger: 'bite', hotdog: 'bite', fries: 'bite', taco: 'bite', chips: 'bite', popcorn: 'bite', pasta: 'bite', salad: 'bite', ramen: 'bite',
+  peanuts: 'bite', apple: 'bite', banana: 'bite', corndog: 'bite', watermelon: 'bite', nachos: 'bite', trailmix: 'bite', dango: 'bite',
+  candybar: 'bite', orange: 'bite', cookie: 'bite',
+  yoyo: 'toy', slinky: 'toy', spinner: 'toy', cube: 'toy', eightball: 'toy',
+};
+const HOT = new Set(['coffee', 'cocoa', 'tea', 'cider', 'matcha']);
+/** Eaten down as it is held: a third gone after a third of its time, two thirds after two (its smaller pictures are
+ *  on the sheet as `<kind>.1`, `<kind>.2`). */
+const EATEN = new Set((CLUB.drinks as string[]).filter((k) => k.endsWith('.1')).map((k) => k.slice(0, -2)));
+const HELD_MS = 30 * 60_000;
+const pictureOf = (kind: string, since: number, now: number, bitten?: number) => {
+  if (!EATEN.has(kind)) return kind;
+  const part = bitten ?? Math.floor((3 * (now - since)) / HELD_MS);      // (bitten: as a fit-out counts the bites, ../basement eaten)
+  return part >= 2 ? `${kind}.2` : part === 1 ? `${kind}.1` : kind;
+};
 const SOURCES = Object.keys(HELD) as Source[];
+// (how many pictures are side by side on clubhouse-drinks.png, for the stylesheet to size it: .actor .drink)
+document.documentElement.style.setProperty('--dn', String(CLUB.drinks.length));
 const sourceOf = (kind: string): Source => SOURCES.find((s) => HELD[s].items.some(([k]) => k === kind)) ?? 'fridge';
 /** Where somebody stands to fetch one, and which way they face: at the fridge; at the counter under the microwave;
  *  below the coffee table, looking down at it; above the media console (it is against the near wall). */
@@ -215,6 +296,8 @@ const SWEEP_STROKE = 520, SWEEP_PUSH = 0.45, SWEEP_SPEED = 16;
 /** On the phone: stood on a patch of floor of their own, pacing on the spot: every CALL_TURN they turn (to us, away to
  *  one side, back to us, to the other side), and they talk in bursts. */
 const CALL_TURN = 6_000;
+const READ_TURN = 10_000;              // a page turned this often while reading
+const SCROLL_FLICK = 3_500;            // the thumb flicking a phone on this often
 /** On a video call, at their desk: three take turns, VCALL_TURN each, round and round (each person in their own time):
  *  the man on the main monitor, then the woman, then them. While either face talks they sit still and listen; on their
  *  own turn their head and shoulders bob as they talk, 60% quicker than sitting idle (1100 a frame, so VCALL_BOB). */
@@ -249,7 +332,7 @@ function goalFor(u: User, i: number, p: Presence | undefined, s: Scene): Goal {
   const stand = (key: string, spot: { x: number; y: number; face: string }, fx: Fx = '') =>
     at(key, spot, spot.face === 'up' ? still('walk_up', 1) : loop('idle', 0, 1000), fx);
   const firstFree = <T,>(keys: string[], make: (key: string) => T): T => {
-    const key = keys.find((k) => !s.taken.has(k)) ?? keys[0];
+    const key = keepOr(s, keys) ?? keys[0];
     s.taken.add(key);
     return make(key);
   };
@@ -288,7 +371,20 @@ function goalFor(u: User, i: number, p: Presence | undefined, s: Scene): Goal {
     return doze(at(`here${Math.round(spot.x)},${Math.round(spot.y)}`, spot, loop('idle', 0, 1000)));
   }
   // Doomscrolling, chosen by hand: lying back on a bean bag, on their phone, wherever they really are.
+  // Never nodding off there: a PC left idle is what being on your phone looks like, so they keep the phone out.
   if (p.place === 'doomscrolling' && CLUB.bags.length) return firstFree(CLUB.bags.map((_, n) => `bag${n}`), (key) => at(key, CLUB.bags[Number(key.slice(3))], still('sit_front', 0), 'phone'));
+  // Reading: in the living room, a book held up in both hands (the read row; the frame loop turns a page every so
+  // often). The sofa's seats that face us first, then the bean bags; the armchairs, side on, last (no book seen there).
+  // Never nodding off: a PC left idle is what reading looks like.
+  if (p.place === 'reading') {
+    const seats = LIVING_ORDER.filter((n) => CLUB.living[n]);
+    return firstFree([...seats.filter((n) => !CLUB.living[n].side).map((n) => `sofa${n}`), ...CLUB.bags.map((_, n) => `bag${n}`), ...seats.filter((n) => CLUB.living[n].side).map((n) => `sofa${n}`)], (key) => {
+      if (key.startsWith('bag')) return at(key, CLUB.bags[Number(key.slice(3))], still('read', 0), 'book');
+      const seat = CLUB.living[Number(key.slice(4))];
+      return at(key, seat, seat.side ? loop('sit_side', 0, 1100, seat.flip) : still('read', 0), 'book');
+    });
+  }
+
   // I'm here, and Chillin (the same): about, but not at the desk: on a bean bag if one is free, or in the living room.
   if (p.place === 'imhere' || p.place === 'chillin') return doze(firstFree([...CLUB.bags.map((_, n) => `bag${n}`), ...LIVING_ORDER.map((n) => `sofa${n}`)],
     (key) => (key.startsWith('bag') ? at(key, CLUB.bags[Number(key.slice(3))], still('sit_front', 0)) : sofa(Number(key.slice(4))))));
@@ -357,7 +453,13 @@ function goalFor(u: User, i: number, p: Presence | undefined, s: Scene): Goal {
   }
   if (p.voice) {
     // (a seat somebody chose by clicking is theirs: the others are seated round them)
-    const pick = (order: number[], name: string) => { const open = order.filter((k) => !s.taken.has(name + k)); return (open.length ? open : order)[s.seat % (open.length || order.length)]; };
+    // (the seat they are in already, if they have one; else the first free one: not counted out by their place in the
+    //  call, so somebody leaving it does not move everyone after them along)
+    const pick = (order: number[], name: string) => {
+      const k = keepOr(s, order.map((n) => name + n)), n = k ? Number(k.slice(name.length)) : order[s.seat % order.length];
+      s.taken.add(name + n);
+      return n;
+    };
     if (s.side) return doze(table(pick(CLUB.table.map((_, k) => k), 'table')));
     if (s.movie) {
       return doze(theatreSeat(p.voice.sharing ? loop('sit_back', 2, 340) : loop('sit_back', 0, 1100)));
@@ -371,7 +473,7 @@ function goalFor(u: User, i: number, p: Presence | undefined, s: Scene): Goal {
 }
 
 /** Things done upstairs: somebody doing one of these while the group is in the basement has gone up the stairs for it. */
-const UPSTAIRS = new Set<string>(['sleeping', 'showering', 'peeing', 'pooping', 'bathroom', 'kitchen', 'cleaning', 'calling', 'doomscrolling', 'imhere', 'chillin', 'away']);
+const UPSTAIRS = new Set<string>(['sleeping', 'showering', 'peeing', 'pooping', 'bathroom', 'kitchen', 'cleaning', 'calling', 'doomscrolling', 'reading', 'imhere', 'chillin', 'away']);
 const FACE_ROW: Record<string, SpriteRow> = { up: 'walk_up', down: 'walk_down', left: 'walk_left', right: 'walk_right' };
 /** How somebody sits or stands at one of a fit-out's seats. */
 const fitSeatAnim = (q: Fit['seats'][number], gaming: boolean): Anim =>
@@ -381,12 +483,15 @@ const fitSeatAnim = (q: Fit['seats'][number], gaming: boolean): Anim =>
         : gaming ? loop('gaming', 0, 280) : still('sit_front', 0);
 /** The floor somebody is on: '' upstairs, or a basement fit-out. Whatever they are doing upstairs (asleep, in the
  *  bathroom, cooking...) has them upstairs for it, wherever they were. */
-const floorOf = (p: Presence | undefined) => (!p || UPSTAIRS.has(p.place ?? '') ? '' : p.floor ?? '');
+export const floorOf = (p: Presence | undefined) => (!p || UPSTAIRS.has(p.place ?? '') ? '' : p.floor ?? '');
 /** The stairs, for the walk from one floor to the other: they are lost from sight once they get there. */
 const stairsGoal = (fit: FitLayout | null, to = ''): Goal => {
   // (upstairs, whoever is outdoors went out of that one's door: the campsite's in the east wall, the backyard's in the west)
-  const out = !fit ? DOORS.find((f) => f.id === to) : undefined;
-  if (out) { const d = out.things.door; return { key: 'door', x: d.foot.x, y: d.foot.y, ax: d.foot.x, ay: d.foot.y, anim: still(d.side === 'west' ? 'walk_left' : 'walk_right', 1), fx: 'gone', reach: 0 }; }
+  // (and whoever is anywhere the bus goes went out of the front door, to the stop in the front yard)
+  //  (a scene past a stop, as the carnival's second lot is, is on the bus too: its things.back leads back to the stop)
+  const byBus = (id: string) => { let f = FITS[id]; for (let hop = 0; f && hop < 4; hop++) { if (f.things.bus) return true; f = FITS[f.things.back?.to ?? '']; } return false; };
+  const out = !fit ? DOORS.find((f) => f.id === to) ?? (byBus(to) ? DOORS.find((f) => f.id === BUS_HOME) : undefined) : undefined;
+  if (out) { const d = out.things.door; return { key: 'door', x: d.foot.x, y: d.foot.y, ax: d.foot.x, ay: d.foot.y, anim: still(d.side === 'west' ? 'walk_left' : d.side === 'south' ? 'walk_down' : 'walk_right', 1), fx: 'gone', reach: 0 }; }
   // (outdoors, whoever has gone on to a scene past this one went off along its path: the lake, behind the campsite's
   //  telescope; that scene's things.back says where the path leaves this one)
   const on = fit && to ? FITS[to]?.things.back : undefined;
@@ -419,10 +524,11 @@ function fitGoal(u: User, p: Presence | undefined, fit: Fit, s: Scene): Goal {
     if (n >= 0) s.taken.add(`bs${n}`);
     return at(`gym${n}`, q, { row: 'cheer', first: 0, frames: 4, ms: 150 }, 'sweat');
   }
-  const n = fit.seats.findIndex((q, k) => !q.only && !s.taken.has(`b${k}`));      // (`only`: a game's spot, for its players and watchers)
-  if (n >= 0) { s.taken.add(`b${n}`); return doze(seat(n)); }
-  const k = fit.stands.findIndex((_, j) => !s.taken.has(`bs${j}`));
-  if (k >= 0) { s.taken.add(`bs${k}`); return doze(stand(k)); }
+  // (the seat they are in already, if they have one; `only`: a game's spot, for its players and watchers)
+  const sk = keepOr(s, fit.seats.flatMap((q, k) => (q.only ? [] : [`b${k}`])));
+  if (sk) { s.taken.add(sk); return doze(seat(Number(sk.slice(1)))); }
+  const tk = keepOr(s, fit.stands.map((_, j) => `bs${j}`));
+  if (tk) { s.taken.add(tk); return doze(stand(Number(tk.slice(2)))); }
   const near = centre(...nearestFree({ x: fit.stairs.foot.x + 30 + (hash(u.id) % 120), y: fit.stairs.foot.y + (hash(u.id) % 60) }));
   return doze(at(`near:${near.x},${near.y}`, near, loop('idle', 0, 1000)));
 }
@@ -595,9 +701,15 @@ const Yard = memo(function Yard({ zoom, at }: { zoom: number; at: number[] }) {
       {fair && light < 0.3 && (season === 'summer' || season === 'spring') && [[-64, -52], [36, 362], [152, -30], [262, 374], [384, -66], [474, 352], [582, 118], [-92, 220]].map(([bx, by], k) => (
         <i key={`glow${k}`} className="yard-firefly" style={{ left: x + bx, top: y + by, animationDelay: `${-k * 1.3}s, ${-k * 2.1}s` }} />
       ))}
-      {wet && <i className={`yard-cover rain${wx?.kind === 'storm' ? ' hard' : ''}`} />}
+      {/* rain and snow fall round the house, not on it: its walls and roof (make-clubhouse.py yard_art draws them from
+          -5 to the room's size + 4 all round) are cut out of the sheet, or the drops ran down over the walls */}
+      {(wet || wx?.kind === 'snow') && (
+        <div className="yard-sky" style={{ clipPath: `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x - 5}px ${y - 5}px, ${x + CLUB.w + 5}px ${y - 5}px, ${x + CLUB.w + 5}px ${y + CLUB.h + 5}px, ${x - 5}px ${y + CLUB.h + 5}px, ${x - 5}px ${y - 5}px)` }}>
+          {wet && <i className={`yard-cover rain${wx?.kind === 'storm' ? ' hard' : ''}`} />}
+          {wx?.kind === 'snow' && <i className="yard-cover snow" />}
+        </div>
+      )}
       {wx?.kind === 'storm' && <i className="yard-cover flash" />}
-      {wx?.kind === 'snow' && <i className="yard-cover snow" />}
       {wx?.kind === 'fog' && <i className="yard-cover fog" />}
     </div>
   );
@@ -720,13 +832,30 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
   const people = useMemo(() => Object.values(users).filter((u) => u.role !== 'removed').sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)), [users]);
   const myPlace: Place = (me && presence[me.id]?.place) || '';
   // Upstairs, or the basement fitted out one way or another: the room is drawn, and walked on, as whichever I am on.
-  const view = floorOf(me ? presence[me.id] : undefined);
+  // (`view` is the floor shown. It follows the floor I am on, but when that changes without my taking the stairs, as when
+  //  a status from upstairs is picked down in a scene, the room first fades out, and I come up the stairs: see `swap`.)
+  const onNow = floorOf(me ? presence[me.id] : undefined), known = !!(me && presence[me.id]);
+  const [shown, setShown] = useState({ floor: onNow, known });
+  const view = shown.floor;
   const fit = view ? FITS[view] ?? null : null;
   onGrid(fit ? fit.grid : CLUB.grid);
   const [stairsMenu, setStairsMenu] = useState<{ x: number; y: number } | null>(null);
   /** Taking the stairs: my room goes dark at once ('dark'), I am on the other floor standing at the stairs, and it comes
    *  back up ('in'). Nobody waits for me to walk there: everybody else on the floor I left sees me walk to the stairs and go. */
-  const [move, setMove] = useState<{ to: string; phase: 'dark' | 'in'; t0: number } | null>(null);
+  const [move, setMove] = useState<{ to: string; phase: 'dark' | 'in'; t0: number; home?: boolean } | null>(null);
+  // Sent to another floor by the server, not by the stairs (a status picked that belongs upstairs): the room fades out
+  // as a trip on the stairs does, the new floor is put in under the dark, and it fades back up with me just come out of
+  // the stairs and walking over to wherever that status puts me (`arriving`: the room's plan starts me there). A trip of
+  // my own does its own fading, and the first look at the room (the page just opened) is where I am, at once.
+  const [swap, setSwap] = useState(false);
+  const arriving = useRef<string | null>(null);
+  useEffect(() => {
+    if (onNow === shown.floor) { setSwap(false); if (known !== shown.known) setShown({ floor: onNow, known }); return; }
+    if (move || mini || !shown.known) { setShown({ floor: onNow, known }); return; }
+    setSwap(true);
+    const t = window.setTimeout(() => { arriving.current = onNow; setShown({ floor: onNow, known: true }); }, 340);
+    return () => window.clearTimeout(t);
+  }, [onNow, known, shown, move, mini]);
   const replan = useRef<() => void>(() => {});
   const [seated, setSeated] = useState<boolean[]>([]);
 
@@ -764,7 +893,7 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
   const acts = useRef<Act[]>([]);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [deskMenu, setDeskMenu] = useState<{ x: number; y: number } | null>(null);
-  const [drinkMenu, setDrinkMenu] = useState<{ x: number; y: number; from: Source } | null>(null);
+  const [drinkMenu, setDrinkMenu] = useState<{ x: number; y: number; from: string } | null>(null);
   // The menu of things to hold is as long as its list (up to nine rows): once it is drawn, it is moved up as far as it
   // takes to end inside the room, rather than guessing its height.
   const drinkMenuNode = useRef<HTMLDivElement>(null);
@@ -782,22 +911,29 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
   }, [photo]);
   const [hot, setHot] = useState<{ say: string; can: boolean } | null>(null);      // what the place under the pointer says, and whether a click there does anything; null when it is over none
   const petNodes = useRef(new Map<string, HTMLDivElement>());
-  const ballNode = useRef<HTMLDivElement>(null);
   // Paper for the bin: whether I have a wad in my hand; the dotted line shown while I aim; and when I last let go
   // (the click that ends a drag is not a click on the room).
   const [holding, setHolding] = useState(false);
   const aimNode = useRef<HTMLDivElement>(null);
+  const pointer = useRef<Pt | null>(null);      // where the pointer is in the room: my Nerf gun points at it
+  const aims = useRef(new Map<string, number>());      // the way each person last fired (radians): their gun points that way while they stand
+  const wasd = useRef(new Set<string>());      // the W A S D keys held down, in nerf mode (a Nerf gun out)
   const aimedAt = useRef(0);
   const latest = useRef({ people, presence, view, move });
   latest.current = { people, presence, view, move };
 
   useEffect(() => {
     /** Sends somebody to a goal: step out of the bed or chair, walk, and step in at the far end, so nobody slides through furniture. */
-    const sendTo = (a: Actor, goal: Goal) => {
+    const sendTo = (a: Actor, goal: Goal, straight = false) => {
       if (a.goal.key === goal.key || (goal.stay && a.arrived)) { a.goal = goal; if (a.arrived) a.shown = ''; return; }      // same place: only what they are doing changes
+      // (to a bus stop's waiting spot: there at once, no walk, as on their own screen: ../basement/busride.tsx)
+      const bf = FITS[latest.current.view ?? ''], bw = (bf?.things.busStop?.wait as number[] | undefined) ?? (bf?.things.bus ? [bf.stairs.foot.x, bf.stairs.foot.y] : null);
+      if (bw && goal.key.startsWith('here:') && Math.hypot(goal.ax - bw[0], goal.ay - bw[1]) < 8 && Math.hypot(a.x - bw[0], a.y - bw[1]) > 12) { a.x = goal.ax; a.y = goal.ay; a.path = []; a.goal = goal; a.arrived = true; a.shown = ''; return; }
       if (a.arrived) { a.x = a.goal.ax; a.y = a.goal.ay; }
       const from = { x: a.x, y: a.y }, to = { x: goal.ax, y: goal.ay };
-      a.path = route(from, to);
+      // (somebody in nerf mode steered with W A S D says where they are a few times a second: straight there, as they
+      // went, not round the grid's corners and a step behind, or their darts come from where they are not drawn)
+      a.path = straight && Math.hypot(to.x - from.x, to.y - from.y) < 90 ? [to] : route(from, to);
       a.goal = goal;
       a.arrived = false;
     };
@@ -815,24 +951,11 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
       const [anim, fx] = step ? (mine ? step.a : step.b!) : [loop('idle', 0, 1000), '' as Fx];
       return { key: `act${act.id}${mine ? 'a' : 'b'}`, x: spot.x, y: spot.y, ax: spot.x, ay: spot.y, anim, fx, reach: 0, stay: !!(mine ? act.prevA : act.prevB) };
     };
-    const startAct = (d: { id: number; kind: string; from: string; target: string; pet?: string; dx?: number; dy?: number }) => {
+    const startAct = (d: { id: number; kind: string; from: string; target: string; pet?: string }) => {
       const kind = d.kind as ActKind;
       const A = actors.current.get(d.from), B = d.target ? actors.current.get(d.target) : undefined;
       if (!A || A.goal.fx === 'gone' || busy(d.from)) return;
       if (d.target && (!B || B.goal.fx === 'gone' || busy(d.target))) return;
-      if (kind === 'kick') {                                 // walk up behind the football, the way it was aimed, and kick it
-        const ball = useStore.getState().ball;
-        if (!ball || ball.path) return;                      // (it is still rolling)
-        const aim = aimOf(d.dx ?? 0, d.dy ?? 0), len = Math.hypot(aim.x, aim.y);
-        if (len < 3) return;
-        // Behind it, on the far side from where it is going; the nearest floor to there if there is none.
-        const back = { x: Math.round(ball.x - (aim.x / len) * 9), y: Math.round(ball.y - (aim.y / len) * 6) };
-        const spotA = free(...cellOf(back)) ? back : centre(...nearestFree(back));
-        const act: Act = { id: d.id, kind, a: d.from, b: '', aim, phase: -1, until: 0, started: performance.now(), spotA, mirror: spotA.x < ball.x || (spotA.x === ball.x && aim.x > 0) };
-        acts.current.push(act);
-        sendTo(A, actGoal(act, act.a));
-        return;
-      }
       if (kind === 'pet') {                                  // walk over to a pet and make a fuss of it
         const pet = d.pet ? pets.current.get(d.pet) : undefined;
         if (!pet || pet.pose === 'gone' || pet.held) return;
@@ -904,8 +1027,6 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
         } else if (t >= act.until) {
           act.phase++;
           if (act.phase >= steps.length) end(); else { act.until = t + steps[act.phase].ms; show(); }
-          // The kick itself: whoever it is tells the server as their leg swings through, and the server sends everyone the roll.
-          if (act.kind === 'kick' && act.phase === 1 && act.a === useStore.getState().me?.id && act.aim) send({ t: 'kick', x: Math.round(A.x), y: Math.round(A.y), dx: act.aim.x, dy: act.aim.y });
         }
       }
     };
@@ -962,6 +1083,9 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
     let first = true;                       // the first look at the room: pets are where they would be, not walking in
     let planned: string | null = null;      // the floor the people now in the room are on
 
+    /** Who has a gun in their hands on my floor just now: the Nerf guns, or the guns of a floor that arms people itself. */
+    const fitArms = () => { const hd = held.getState(); return !!hd.floor && hd.floor === (latest.current.view || ''); };
+    const gunsNow = () => (fitArms() ? held.getState().guns : useStore.getState().nerf.guns);
     const plan = () => {
       const { people, presence } = latest.current;
       const scene: Scene = { now: Date.now(), taken: new Set(), seat: 0, movie: false, side: false };
@@ -982,6 +1106,10 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
         planned = view;
       }
       const here = (u: User) => floorOf(presence[u.id]) === view;
+      // Where everybody is already (or on their way to), so nobody is moved out of it for somebody else.
+      const claims = new Map<string, string>();
+      scene.claims = claims;
+      for (const [id, a] of actors.current) { const k = a.home ?? a.goal.key; if (a.goal.fx !== 'gone' && !claims.has(k)) claims.set(k, id); }
       // Seats people chose by clicking are spoken for before anybody else is seated. Not the chair at somebody else's
       // desk, though: its owner has first call on it, so whoever picked one is placed after everybody else.
       const guestAt = (u: User) => { const q = presence[u.id], m = q?.place === 'here' ? /^pc(\d+)$/.exec(q.at?.seat ?? '') : null; return m && Number(m[1]) !== slotOf(u) ? 1 : 0; };
@@ -998,13 +1126,28 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
         if (seated) { scene.seat = seatsIn.get(p!.voice!.channelId) ?? 0; seatsIn.set(p!.voice!.channelId, scene.seat + 1); }
         scene.side = !!p?.voice && p.voice.channelId === sideId;
         scene.movie = !!p?.voice && !scene.side && showing.has(p.voice.channelId);
+        const was = actors.current.get(u.id);
+        scene.uid = u.id; scene.mine = was && was.goal.fx !== 'gone' ? was.home ?? was.goal.key : undefined;
         let goal = !here(u) ? stairsGoal(fit, floorOf(presence[u.id])) : fit ? fitGoal(u, p, fit, scene) : goalFor(u, i, p, scene);
         const a = actors.current.get(u.id);
         // (somebody already holding a drink when the room is first looked at has it: no trip to the fridge)
-        if (!a) { actors.current.set(u.id, { x: goal.x, y: goal.y, path: [], goal, arrived: true, shown: '', got: p?.drink?.since }); return; }
+        if (!a) {
+          // (sent up here by a status: out of the stairs and over to it, as the fade lifts)
+          if (u.id === me?.id && arriving.current === view && here(u) && goal.fx !== 'gone') {
+            arriving.current = null;
+            const st = stairsGoal(fit), b: Actor = { x: st.x, y: st.y, path: [], goal: st, arrived: true, shown: '', got: p?.drink?.since };
+            actors.current.set(u.id, b); sendTo(b, goal); return;
+          }
+          actors.current.set(u.id, { x: goal.x, y: goal.y, path: [], goal, arrived: true, shown: '', got: p?.drink?.since }); return;
+        }
         // Just come up or down the stairs onto my floor: out of the stairs (wherever they were last seen walking off to them)
         if (here(u) && (a.goal.key === 'stairs' || a.goal.key === 'door') && a.goal.fx === 'gone') { const st = a.goal.key === 'door' ? a.goal : stairsGoal(fit); a.x = st.x; a.y = st.y; a.path = []; a.arrived = true; a.goal = st; }
         if (busy(u.id)) return;                 // in the middle of doing something: their usual place waits
+        if (a.home !== goal.key) {              // (somewhere new: the place they had is free for whoever comes after them)
+          if (a.home && claims.get(a.home) === u.id) claims.delete(a.home);
+          if (goal.fx !== 'gone' && !claims.has(goal.key)) claims.set(goal.key, u.id);
+          a.home = goal.key;
+        }
         // A drink is fetched before it is held: over to the fridge, a moment in front of it, and then back to wherever
         // they would be, with it in their hand.
         // (from wherever it is kept: the fridge, the coffee table, the microwave or the media console)
@@ -1017,7 +1160,9 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
           }
           if (a.got !== p.drink.since) goal = { key: `fetch:${src}`, x: f.x, y: f.y, ax: f.x, ay: f.y, anim: still(f.face, 1), fx: '', reach: 0 };
         }
-        sendTo(a, goal);
+        // (on a floor that arms people, whoever is armed is moved by W A S D or by the floor itself, not walked about by the room)
+        if (fitArms() && gunsNow()[u.id] !== undefined && goal.fx !== 'gone' && a.goal.fx !== 'gone') return;
+        sendTo(a, goal, u.id !== me?.id && gunsNow()[u.id] !== undefined && goal.key.startsWith('here:'));
       });
       for (const id of actors.current.keys()) if (!seen.has(id)) actors.current.delete(id);
 
@@ -1094,18 +1239,16 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
     replan.current = plan;
     plan();
     const timer = window.setInterval(plan, 1000);
-    let raf = 0, last = performance.now();
-    let ballAt: Pt | null = null, ballRolled = 0, ballShown = '';       // where the ball was last drawn, how far it has rolled, and what was last written to it
-    let ballEl: HTMLElement | null = null;                              // (and to which element: back upstairs, it is a new one, drawn afresh)
-    let cheered = 0;                                                    // the roll whose goal has been cheered (by when it began)
-    /** It went in the goal: GOAL!, and confetti out of the net. */
-    const scored = (by: string) => {
-      const G = CLUB.goal, mine = by === useStore.getState().me?.id;
-      confetti(G.x, G.y - 8, 90, 60);
-      window.setTimeout(() => confetti(G.x, G.y - 8, 50, 46), 350);
-      callout('GOOOOAAALLL!', { x: G.x + 22, y: G.y - 30 }, true);
-      if (!mine) window.setTimeout(() => callout(`${useStore.getState().users[by]?.name ?? 'Somebody'} scores!`, { x: G.x + 22, y: G.y - 14 }), 500);
+    // (somebody in nerf mode, steered with W A S D, says where they are four times a second: the room follows at once,
+    // not at its usual once a second, or they are drawn a second behind where their darts come from)
+    let soon = 0;
+    const onMove = (uid: string, _prev: unknown, next: { place?: string }) => {
+      if (soon || uid === useStore.getState().me?.id || next?.place !== 'here' || gunsNow()[uid] === undefined) return;
+      soon = window.setTimeout(() => { soon = 0; plan(); }, 20);      // (after the page has the new presence)
     };
+    hooks.presence.push(onMove);
+    let raf = 0, last = performance.now();
+    const nerfMove = { moving: false, sent: 0, at: '' };      // (in nerf mode: whether W A S D are moving me, and when the server last heard where I am)
     const frame = (t: number) => {
       const dt = Math.min(0.1, (t - last) / 1000);
       last = t;
@@ -1113,6 +1256,36 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
       const onDesk: string[] = [];                  // desk → the drink standing on it this frame
       const vcall: string[] = [];                   // desk → who is talking on its video call this frame ('man' or 'woman' on the screen, or 'you')
       const fitGame = latest.current.view ? FITS[latest.current.view]?.game : undefined;      // (a fit-out's own say in how its sitters are drawn: FitGame.pose)
+      // Nerf mode (a Nerf gun out): W A S D steer me straight across the floor, quick, and the server hears where I am a
+      // few times a second (and once more where I stop), so everybody else's room walks me there just as quick
+      // (in a fit-out that arms people itself, its guns are the ones in their hands: ../basement held)
+      const st = useStore.getState(), myId = st.me?.id, hd = held.getState(), fitArmed = !!hd.floor && hd.floor === (latest.current.view || '');
+      const guns = fitArmed ? hd.guns : st.nerf.guns, run = fitArmed ? hd.run : NERF_RUN;
+      if (myId && guns[myId] !== undefined && !(fitArmed && hd.frozen)) {
+        const a = actors.current.get(myId), keys = wasd.current;
+        const mx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), my = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0);
+        if (a && a.goal.fx !== 'gone' && (mx || my)) {
+          const n = Math.hypot(mx, my), step = SPEED * run * dt;
+          const [c0, r0] = cellOf(a), stuck = !free(c0, r0);      // (standing somewhere that is not floor, on a seat or a rug's edge: any way out is allowed)
+          const ok = (x: number, y: number) => { const [c, r] = cellOf({ x, y }); return free(c, r) || stuck; };
+          const nx = a.x + (mx / n) * step, ny = a.y + (my / n) * step;
+          if (ok(nx, a.y)) a.x = nx;
+          if (ok(a.x, ny)) a.y = ny;
+          const row: SpriteRow = mx && Math.abs(mx) >= Math.abs(my) ? (mx < 0 ? 'walk_left' : 'walk_right') : my < 0 ? 'walk_up' : 'walk_down';
+          a.path = []; a.arrived = true;
+          a.goal = { ...a.goal, key: 'wasd', x: a.x, y: a.y, ax: a.x, ay: a.y, fx: '', stay: false, anim: { row, first: 0, frames: 4, ms: 70 } };
+          nerfMove.moving = true;
+          const at = `${Math.round(a.x)},${Math.round(a.y)}`;
+          if (!fitArmed && t - nerfMove.sent > 250 && at !== nerfMove.at) { nerfMove.sent = t; nerfMove.at = at; send({ t: 'place', place: 'here', x: Math.round(a.x), y: Math.round(a.y) }); }
+        } else if (nerfMove.moving) {
+          nerfMove.moving = false; nerfMove.sent = t;
+          if (a) {
+            a.goal = { ...a.goal, anim: still(a.goal.anim.row, 0, a.goal.anim.flip) };
+            const at = `${Math.round(a.x)},${Math.round(a.y)}`;
+            if (!fitArmed && at !== nerfMove.at) { nerfMove.at = at; send({ t: 'place', place: 'here', x: Math.round(a.x), y: Math.round(a.y) }); }
+          }
+        }
+      }
       for (const [id, a] of actors.current) {
         let anim = a.goal.anim, fx: Fx = a.goal.fx;
         // Out of the shower the moment they say so, not a second later when they are next sent somewhere: the sheet
@@ -1121,11 +1294,12 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
         // (moved by the fit-out itself just now: the mower, pushed straight where it is steered)
         const steered = fitGame?.steer ? fitGame.steer(id) : null;
         if (steered) { a.x = steered.x; a.y = steered.y; a.path = []; a.arrived = true; }
+        const steerMove = !!steered?.moving;                 // (carried along by the fit-out, and on the move: drawn walking)
         // Sweeping: where they are in a round of strokes (each person in their own time), and whether this is the step on.
         const sweeping = fx === 'sweep', out = sweeping && ((t + (hash(id) % 1000)) % SWEEP_STROKE) / SWEEP_STROKE < SWEEP_PUSH;
         let stroke = '';
         if (!a.arrived) {
-          let step = sweeping ? (out ? SWEEP_SPEED * dt : 0) : (a.goal.speed ?? SPEED) * dt, dx = 0, dy = 0;
+          let step = sweeping ? (out ? SWEEP_SPEED * dt : 0) : (a.goal.speed ?? SPEED) * (guns[id] !== undefined ? (fitArmed ? run * 1.2 : NERF_RUN) : 1) * dt, dx = 0, dy = 0;
           if (sweeping && a.path.length) { dx = a.path[0].x - a.x; dy = a.path[0].y - a.y; }       // (standing at their strokes, they still face the way they are going)
           while (step > 0 && a.path.length) {
             const to = a.path[0];
@@ -1136,7 +1310,7 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
           if (!a.path.length) { a.arrived = true; a.x = a.goal.x; a.y = a.goal.y; }
           else {
             const row: SpriteRow = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'walk_left' : 'walk_right') : dy < 0 ? 'walk_up' : 'walk_down';
-            anim = { row, first: 0, frames: 4, ms: a.goal.speed ? 75 : 150 };
+            anim = { row, first: 0, frames: 4, ms: a.goal.speed || guns[id] !== undefined ? 75 : 150 };
             fx = fx === 'sweep' ? fx : '';              // (the broom goes with them)
           }
         }
@@ -1156,6 +1330,18 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
           // Pacing on the phone: to us, side on, to us, the other side; breathing as they stand.
           const turn = Math.floor((t + (hash(id) % CALL_TURN)) / CALL_TURN) % 4, breath = Math.floor(t / 1100) % 2;
           anim = turn % 2 === 0 ? still('call', breath) : still('call', 2 + breath, turn === 3);
+        }
+        if (fx === 'book' && a.arrived && anim.row === 'read') {
+          // Reading: breathing, and every ten seconds or so a page turned (the right hand up to the corner, then the page
+          // over and the left hand taking it). Each person turns in their own time.
+          const u = (t + (hash(id) % READ_TURN)) % READ_TURN;
+          anim = still('read', u > READ_TURN - 700 ? 3 : u > READ_TURN - 1400 ? 2 : Math.floor(t / 1100) % 2);
+        }
+        if (fx === 'phone' && a.arrived && anim.row === 'sit_front') {
+          // On their phone, sat facing us: it is in both hands at the chest (the scroll row), the thumb flicking it on
+          // every few seconds. Quite still otherwise: no breathing, as they lie back on a bean bag.
+          const u = (t + (hash(id) % SCROLL_FLICK)) % SCROLL_FLICK;
+          anim = still('scroll', u > SCROLL_FLICK - 450 ? 2 : 0);
         }
         if (fx === 'vcall' && a.arrived) {
           const who = vcallTurn(t, hash(id) % 100_000), pc = Number(a.goal.key.slice(2));
@@ -1179,24 +1365,80 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
         if (atDesk) { onDesk[Number(atDesk[1])] = held; held = ''; }
         if (held && a.arrived && anim.first < 2 && (anim.row === 'idle' || anim.row === 'sit_front')) {
           // (a toy from the console is played with in the hand, never lifted to the mouth: the stylesheet animates it)
-          const sip = sourceOf(held) !== 'console' && (t + (hash(id) % 9000)) % 9000 > 7700;
+          // (asked for just now, by a click on it: lifted at once, for a moment)
+          const sip = USE[held] !== 'toy' && ((t + (hash(id) % 9000)) % 9000 > 7700 || t - (lifted.get(id) ?? -1e9) < 900);
           // (the frames are stepped from here, not by the stylesheet, so the drink and the arm under it move as one: it
           // rises and falls with their breathing, where they would be breathing: not lying still on a bean bag)
           const breath = anim.frames > 1 ? Math.floor(t / anim.ms) % 2 : 0;
           anim = still(anim.row === 'idle' ? 'drink' : 'drink_sit', (sip ? 2 : 0) + breath);
         }
-        if (el !== a.el) { a.el = el; a.px = a.py = a.dy = undefined; a.clip = 0; el.style.clipPath = ''; a.mouth = undefined; a.shown = ''; a.drink = undefined; }       // a new element: everything is set on it afresh
-        if (held !== a.drink) {
-          a.drink = held;
-          if (held) { el.dataset.drink = held; el.style.setProperty('--di', String(Math.max(0, (CLUB.drinks as string[]).indexOf(held)))); }      // its picture on drinks.png
-          else delete el.dataset.drink;
+        // A Nerf gun in their hands (../nerf.tsx): standing or walking they turn to where they aim (mine: the pointer;
+        // anybody else's: the way they last fired, or walk) and are drawn from the aim rows, which have no arms; sat,
+        // from the aim row's sitting frame the way the seat faces. The arms and the gun are drawn to fit (aimArms, in
+        // draw/avatar.ts) into a layer under them and one over them, whenever the pose changes.
+        const style = guns[id];
+        let aimKey = 'none';
+        if (style !== undefined) {
+          let ang = (fitArmed ? aimed.get(id) : aims.current.get(id)) ?? Math.PI / 2;
+          if (id === myId && pointer.current) ang = Math.atan2(pointer.current.y - (a.y - 16), pointer.current.x - a.x);
+          else if (!a.arrived && a.path.length) ang = Math.atan2(a.path[0].y - a.y, a.path[0].x - a.x);
+          const face = faceFor(ang);
+          if (fitArmed) ang += swung.get(id) ?? 0;          // (a bat mid-swing: it comes round, they do not turn)
+          const hide = HANDS_BUSY.has(fx) || fx === 'gone' || anim.row === 'sleep' || busy(id) || !!fitPose;
+          const r = anim.row;
+          let view: AimView | null = null, sit = false, right = false;
+          if (!hide && (r === 'idle' || r === 'drink' || r.startsWith('walk_'))) {
+            view = face === 'walk_down' ? 'front' : face === 'walk_up' ? 'back' : 'side';
+            right = face === 'walk_right';
+            const row = view === 'front' ? 'aim_front' : view === 'back' ? 'aim_back' : 'aim_side';
+            const moving = steerMove || (r.startsWith('walk_') && anim.frames > 1 && (!a.arrived || (id === myId && nerfMove.moving)));
+            anim = moving ? { row, first: 0, frames: 4, ms: steerMove ? 75 : anim.ms, flip: right } : { ...still(row, 1), flip: right };
+          } else if (!hide && SIT_VIEW[r]) {
+            view = SIT_VIEW[r]!; sit = true; right = view === 'side' && !!anim.flip;
+            anim = { ...still('aim_sit', view === 'front' ? 0 : view === 'side' ? 1 : 2), flip: right };
+          }
+          if (view) {
+            held = '';                                          // (both hands on the gun: the drink is put down)
+            const who = latest.current.people.find((x) => x.id === id);
+            const q = Math.round(ang / AIM_STEP) * AIM_STEP;
+            aimKey = `${view}|${sit ? 1 : 0}|${right ? 1 : 0}|${Math.round(q / AIM_STEP)}|${style}|${who?.look ?? ''}|${who?.color ?? ''}`;
+            const back = el.querySelector<HTMLCanvasElement>('canvas.aim-behind'), over = el.querySelector<HTMLCanvasElement>('canvas.aim-front');
+            if (!back || !over || !who) aimKey = '';             // (the layers are not there yet: again next frame)
+            else if (a.aimKey !== aimKey) {
+              const lay = aimLayers(who, view, sit, q, style, right);
+              a.muzzle = lay.muzzle;
+              back.getContext('2d')?.putImageData(lay.behind, 0, 0);
+              over.getContext('2d')?.putImageData(lay.front, 0, 0);
+            }
+          }
+        }
+        if (a.aimKey !== aimKey) {
+          if (aimKey === 'none') for (const cv of el.querySelectorAll<HTMLCanvasElement>('canvas.aim-behind, canvas.aim-front')) cv.getContext('2d')?.clearRect(0, 0, cv.width, cv.height);
+          a.aimKey = aimKey;
+          if (aimKey === 'none') a.muzzle = undefined;
+        }
+        if (el !== a.el) { a.el = el; a.aimKey = undefined; a.px = a.py = a.dy = undefined; a.clip = 0; el.style.clipPath = ''; a.mouth = undefined; a.shown = ''; a.drink = undefined; }       // a new element: everything is set on it afresh
+        // (food is eaten down as it is held: its picture changes twice over its half hour)
+        const pic = held && cup ? pictureOf(held, cup.since, Date.now(), eaten.get(id)) : held;
+        if (pic !== a.drink) {
+          a.drink = pic;
+          if (held) {
+            el.dataset.drink = held;
+            el.dataset.use = USE[held] ?? 'sip';
+            if (HOT.has(held)) el.dataset.hot = '1'; else delete el.dataset.hot;
+            el.style.setProperty('--di', String(Math.max(0, (CLUB.drinks as string[]).indexOf(pic))));      // its picture on clubhouse-drinks.png
+            el.dataset.bite = pic.slice(held.length + 1);              // (eaten down: '1' or '2', for the stylesheet to put its new top at the mouth)
+          } else { delete el.dataset.drink; delete el.dataset.use; delete el.dataset.hot; delete el.dataset.bite; }
         }
         // (most frames nobody has moved, and nothing is written)
         const px = Math.round(a.x), py = Math.round(a.y);
         // out of doors, the fit-out may lower them into the water (and hide what is under it), or lift them in a dive
         const body = fitGame?.body && !busy(id) ? fitGame.body(id, a.goal.key, a.x, a.y) : null;
         const dy = Math.round(body?.dy ?? 0), clip = Math.max(0, Math.round(body?.clip ?? 0));
-        if (fitGame) drawn.set(id, { x: a.x, y: a.y, row: anim.row, flip: !!anim.flip, first: anim.first, frames: anim.frames, ms: anim.ms, el });
+        // (on the bus: got on here and not yet gone, or not yet got off here: out of sight, ../basement/busride.tsx)
+        const vis = latest.current.view && onBus(id, latest.current.view) ? 'hidden' : '';
+        if (el.style.visibility !== vis) el.style.visibility = vis;
+        if (fitGame) drawn.set(id, { x: a.x, y: a.y, row: anim.row, flip: !!anim.flip, first: anim.first, frames: anim.frames, ms: anim.ms, el, muzzle: a.muzzle });
         if (px !== a.px || py !== a.py || dy !== a.dy) {
           a.px = px; a.py = py; a.dy = dy;
           el.style.transform = `translate(${px - 24}px, ${py - 45 + dy}px)`;
@@ -1302,34 +1544,11 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
         f.shade.style.transform = `translate(${Math.round(p[0] + p[2] * 0.06) - 2}px, ${Math.round(p[1] + p[2] * 0.1) + 2}px)`;
         f.shade.style.zIndex = String(Math.round(p[1]) - 1);
       }
-      // The football: lying where it is, or part of the way along the roll the server sent. It turns as it goes: a
-      // quarter of the way round for every few dots.
-      const ball = useStore.getState().ball, bn = ballNode.current;
-      if (ball && bn) {
-        let bx = ball.x, by = ball.y;
-        if (ball.path) {
-          const f = Math.max(0, (t - ball.t0) / ball.ms), k = Math.floor(f);
-          if (k >= ball.path.length - 1) useStore.setState({ ball: { ...ball, path: null } });      // it has stopped
-          else { const p = ball.path[k], q = ball.path[k + 1], u = f - k; bx = p[0] + (q[0] - p[0]) * u; by = p[1] + (q[1] - p[1]) * u; }
-          // (a roll that went in: cheered once, as it gets there; not when the page catches up long after)
-          if (ball.goal !== undefined && ball.goal >= 0 && k >= ball.goal && cheered !== ball.t0) { cheered = ball.t0; if (k - ball.goal < 20) scored(ball.by ?? ''); }
-        }
-        if (ballAt) ballRolled += Math.min(40, Math.hypot(bx - ballAt.x, by - ballAt.y));
-        ballAt = { x: bx, y: by };
-        const key = `${Math.round(bx)},${Math.round(by)},${Math.floor(ballRolled / 5) % 4}`;
-        if (bn !== ballEl) { ballEl = bn; ballShown = ''; }
-        if (key !== ballShown) {
-          ballShown = key;
-          bn.style.transform = `translate(${Math.round(bx) - 5}px, ${Math.round(by) - 9}px)`;
-          bn.style.zIndex = String(Math.round(by));
-          bn.style.backgroundPositionX = `${-11 * (Math.floor(ballRolled / 5) % 4)}px`;
-        }
-      }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => {
-      cancelAnimationFrame(raf); window.clearInterval(timer); hooks.act.splice(hooks.act.indexOf(startAct), 1);
+      cancelAnimationFrame(raf); window.clearInterval(timer); window.clearTimeout(soon); hooks.presence.splice(hooks.presence.indexOf(onMove), 1); hooks.act.splice(hooks.act.indexOf(startAct), 1);
       hooks.toss.splice(hooks.toss.indexOf(onToss), 1);
       for (const f of flights) { f.el.remove(); f.shade.remove(); }
     };
@@ -1355,6 +1574,73 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
     hooks.message.push(onMessage);
     return () => { hooks.message.splice(hooks.message.indexOf(onMessage), 1); };
   }, []);
+
+  // Nerf darts (../nerf.tsx): each one fired on this floor flies across the room; whoever it hits says "ow!" as it lands
+  useEffect(() => {
+    const onDart = (d: NerfShot) => {
+      const club = clubNode.current;
+      if (!club || d.floor !== (latest.current.view || '')) return;
+      // the shooter where they really are when they fire (here they may be a step behind): the dart leaves their hand
+      // (here the shooter may be drawn a step behind where they really were: the dart leaves the gun as it is drawn, and
+      // goes where it really went; somebody drawn well out of place is put where they are first)
+      const a = actors.current.get(d.from);
+      let from = { x: d.x0, y: d.y0 };
+      if (a && d.from !== useStore.getState().me?.id && a.goal.fx !== 'gone') {
+        const off = Math.hypot(a.x - d.fx, a.y - d.fy);
+        if (off > 40) { a.x = d.fx; a.y = d.fy; a.path = []; a.arrived = true; a.goal = { ...a.goal, x: d.fx, y: d.fy, ax: d.fx, ay: d.fy }; }
+        else from = { x: d.x0 + a.x - d.fx, y: d.y0 + a.y - d.fy };
+      }
+      drawDart(club, { ...d, x0: from.x, y0: from.y });
+      aims.current.set(d.from, Math.atan2(d.y1 - d.y0, d.x1 - d.x0));
+      if (!d.hit) return;
+      window.setTimeout(() => {
+        const at = Date.now();
+        setSaid((s) => ({ ...s, [d.hit]: { text: 'ow!', at } }));
+        window.setTimeout(() => setSaid((s) => { if (s[d.hit]?.at !== at) return s; const next = { ...s }; delete next[d.hit]; return next; }), 1600);
+      }, d.ms);
+    };
+    hooks.nerf.push(onDart);
+    return () => { hooks.nerf.splice(hooks.nerf.indexOf(onDart), 1); };
+  }, []);
+  /** Right-click with a Nerf gun in my hand: a dart at the pointer, from wherever I am standing. */
+  const fitHeld = held();
+  const heldHere = !!fitHeld.floor && fitHeld.floor === (view || '');      // (this floor arms people itself)
+  const nerfGuns = useStore((s) => s.nerf.guns);
+  const gunsHeld = heldHere ? fitHeld.guns : nerfGuns;
+  const armed = !!me && gunsHeld[me.id] !== undefined;
+  const armedIds = useMemo(() => new Set(Object.keys(gunsHeld)), [gunsHeld]);
+  useEffect(() => {
+    if (!armed || mini) return;
+    const keys = wasd.current, MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
+    const typing = (e: KeyboardEvent) => { const el = e.target as HTMLElement | null; return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable); };
+    const down = (e: KeyboardEvent) => { if (!MOVE.has(e.code) || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; keys.add(e.code); e.preventDefault(); };
+    const up = (e: KeyboardEvent) => { keys.delete(e.code); };
+    const blur = () => keys.clear();
+    document.addEventListener('keydown', down); document.addEventListener('keyup', up); window.addEventListener('blur', blur);
+    return () => { keys.clear(); document.removeEventListener('keydown', down); document.removeEventListener('keyup', up); window.removeEventListener('blur', blur); };
+  }, [armed, mini]);
+  /** A dart at the pointer (a left click in nerf mode, or a right click), from wherever I am standing. */
+  const shoot = (e: ReactMouseEvent<HTMLElement>) => {
+    if (mini || !armed || !me) return;
+    e.preventDefault();
+    if (heldHere) return;                 // (a floor that arms people does its own shooting)
+    const box = clubNode.current && pageRect(clubNode.current);
+    if (!box) return;
+    const aim = { x: ((e.clientX - box.left) * CLUB.w) / box.width, y: ((e.clientY - box.top) * CLUB.h) / box.height };
+    const a = actors.current.get(me.id);
+    if (!a || a.goal.fx === 'gone') return;
+    const layout = fit ?? CLUB;
+    const bodies = people.filter((u) => u.id !== me.id).map((u) => ({ id: u.id, a: actors.current.get(u.id) })).filter((b) => b.a && b.a.goal.fx !== 'gone').map((b) => ({ id: b.id, x: b.a!.x, y: b.a!.y }));
+    // out of the gun's muzzle, as the room draws it in my hands (the frame's dots: the frame's top left is 24 left of and
+    // 45 above my feet)
+    pointer.current = aim;
+    let muzzle = a.muzzle ? { x: a.x - 24 + a.muzzle[0], y: a.y - 45 + a.muzzle[1] } : undefined;
+    // (drawn for where I pointed a moment ago: if that was the other way, from the hand instead, and I turn next frame)
+    if (muzzle && (muzzle.x - a.x) * (aim.x - a.x) + (muzzle.y - (a.y - 16)) * (aim.y - (a.y - 16)) < 0) muzzle = undefined;
+    const d = fire({ x: a.x, y: a.y }, aim, layout.blocks as number[][], layout.floor as number[], bodies, me.id, muzzle);
+    const r = (v: number) => Math.round(v * 10) / 10;
+    send({ t: 'nerf', op: 'shot', fx: r(a.x), fy: r(a.y), x0: r(d.x0), y0: r(d.y0), x1: r(d.x1), y1: r(d.y1), ms: d.ms, hit: d.hit, bx: r(d.bx), by: r(d.by) });
+  };
 
   // ── what the room itself shows ──
   const sharers = people.filter((u) => presence[u.id]?.voice?.sharing);
@@ -1447,6 +1733,8 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
     }
     return null;
   };
+  /** Which menu a drinks spot opens here: out on the bus, a scene's fridge or cooler opens the scene's own. */
+  const sceneMenu = (what: string) => ((what === 'fridge' || what === 'cooler') && fit && SCENE_HELD[fit.id] ? fit.id : what);
   /** Whether I am on my feet just now (walking or standing): paper is only thrown standing up. */
   const onMyFeet = () => { const el = me && nodes.current.get(me.id); return !!el && el.dataset.pose === 'stand' && !['gone', 'shower'].includes(el.dataset.fx ?? ''); };
   /** What the bin says when it is pointed at: what to do, and who has got the most in. */
@@ -1489,46 +1777,12 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
     wad.classList.add('pulled');
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);      // (pointer events: a finger on an iPad as well as the mouse)
   };
-  /** Aiming a kick, the same way as a throw: the ball is drawn back like a catapult, a dotted line shows the start of
-   *  where it would roll (the other way, off whatever it meets), and letting go sends me over to kick it just so. */
-  const startKick = (e: ReactMouseEvent<HTMLElement>) => {
-    e.preventDefault(); e.stopPropagation();
-    const ballEl = e.currentTarget, club = ballEl.closest<HTMLElement>('.club'), layer = aimNode.current, ball = useStore.getState().ball;
-    if (!canPick || !club || !layer || !ball || ball.path) return;
-    const inRoom = (cx: number, cy: number): Pt => { const r = pageRect(club); return { x: ((cx - r.left) * CLUB.w) / r.width, y: ((cy - r.top) * CLUB.h) / r.height }; };
-    const at = { x: ball.x, y: ball.y }, mid = { x: ball.x, y: ball.y - 4 };      // (where it lies, and the middle of its picture)
-    const dots = [...layer.querySelectorAll<HTMLElement>('i')], band = layer.querySelector<HTMLElement>('b');
-    let pull = { x: 0, y: 0 };
-    const show = () => {
-      const len = Math.hypot(pull.x, pull.y);
-      layer.classList.toggle('on', len >= 5);
-      ballEl.style.translate = `${-pull.x * 0.4}px ${-pull.y * 0.4}px`;
-      if (len >= 5) kickDots(at, pull.x, pull.y, dots.length).forEach(([x, y], k) => { dots[k].style.transform = `translate(${x - 1}px, ${y - 5}px)`; });
-      if (band) { band.style.width = `${len}px`; band.style.transform = `translate(${mid.x}px, ${mid.y}px) rotate(${Math.atan2(-pull.y, -pull.x)}rad)`; }
-    };
-    const move = (ev: MouseEvent) => {
-      const m = inRoom(ev.clientX, ev.clientY);
-      pull = aimOf(mid.x - m.x, mid.y - m.y);
-      show();
-    };
-    const up = () => {
-      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-      layer.classList.remove('on');
-      ballEl.style.translate = '';
-      ballEl.classList.remove('pulled');
-      aimedAt.current = performance.now();
-      if (Math.hypot(pull.x, pull.y) < 5) return;
-      send({ t: 'act', kind: 'kick', dx: Math.round(pull.x * 10) / 10, dy: Math.round(pull.y * 10) / 10 });
-    };
-    ballEl.classList.add('pulled');
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);      // (pointer events: a finger on an iPad as well as the mouse)
-  };
   // Taking the stairs, step by step (see `move`).
   useEffect(() => {
     if (!move || !me) return;
     if (move.phase === 'dark') {                 // in the dark: onto the other floor, standing just off the stairs
       // (back from the lake to the campsite: at the end of the path, not at the campsite's door)
-      const dest = move.to ? FITS[move.to] ?? null : null, land = dest ? (fit?.things.back?.to === dest.id ? fit.things.back.foot : dest.stairs.foot) : fit?.outdoors ? fit.things.door?.foot ?? CLUB.stairs.top : CLUB.stairs.top;
+      const dest = move.to ? FITS[move.to] ?? null : null, land = dest ? (fit?.things.back?.to === dest.id ? fit.things.back.foot : dest.stairs.foot) : move.home ? CLUB.stairs.top : fit?.outdoors ? fit.things.door?.foot ?? CLUB.stairs.top : CLUB.stairs.top;
       let sent = false;
       const go = window.setTimeout(() => { sent = send({ t: 'floor', fit: move.to, x: land.x, y: land.y }); }, 200);
       const check = window.setInterval(() => {
@@ -1563,13 +1817,54 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
     return () => window.clearTimeout(t);
   }, [move, me]);
   /** Off up or down the stairs, to that floor. */
-  const takeStairs = (to: string) => { setStairsMenu(null); setMenu(null); if (!move && to !== view) setMove({ to, phase: 'dark', t0: Date.now() }); };
+  const takeStairs = (to: string, home = false) => { setStairsMenu(null); setMenu(null); busAsk.setState({ at: null }); if (!move && to !== view) setMove({ to, phase: 'dark', t0: Date.now(), home }); };
+  // On the bus to somewhere (../basement/busride.tsx), quick (2026-11-24): a click on the stop puts me at it at
+  // once (no walk) with its menu open; a stop picked, the server is told then and there and the bus flies in for me,
+  // here and on everybody's screen; I get on, the room goes dark and I am off to the other stop (takeStairs), where the
+  // bus is waiting and flies off as the room comes up.
+  const [ride, setRide] = useState<{ to: string; t0: number; sent: number } | null>(null);
+  const stopOf = (f: FitLayout): Pt => { const w = f.things.busStop?.wait as number[] | undefined; return w ? { x: w[0], y: w[1] } : f.stairs.foot; };
+  /** Me, stood at this scene's stop at once (as the stairs' landing puts me: drawn there, no walk, and the server told). */
+  const toStop = () => {
+    const mine = me ? actors.current.get(me.id) : undefined;
+    if (!fit || !mine) return;
+    const at = stopOf(fit);
+    if (Math.hypot(mine.x - at.x, mine.y - at.y) < 3 && mine.arrived) return;
+    mine.x = at.x; mine.y = at.y; mine.path = []; mine.arrived = true;
+    mine.goal = { ...mine.goal, key: `here:${at.x},${at.y}`, x: at.x, y: at.y, ax: at.x, ay: at.y, fx: '' };
+    mine.shown = '';
+    send({ t: 'place', place: 'here', x: at.x, y: at.y });
+  };
+  const rideTo = (to: string) => {
+    busAsk.setState({ at: null }); setMenu(null); setStairsMenu(null);
+    if (move || ride || !fit || to === view) return;
+    toStop();
+    const t = Date.now();
+    if (send({ t: 'bus', to, lead: Math.round(leadFor(fit.id)) })) setRide({ to, t0: t, sent: t });
+  };
+  useEffect(() => {
+    if (!ride || !me) return;
+    if (!fit) { setRide(null); return; }
+    const iv = window.setInterval(() => {
+      const t = Date.now();
+      // (dark once I am on, on the ride's own clock: a bus already here when I got on is further on)
+      const r = myRide(me.id, fit.id);
+      if ((r ? t - r.at : t - ride.sent) >= RIDE.FADE || t - ride.sent > 5000) { window.clearInterval(iv); setRide(null); takeStairs(ride.to); }
+    }, 40);
+    return () => window.clearInterval(iv);
+  }, [ride, me, view]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // The bus stop's menu (a scene's own stop is its way out; the front yard's is its page's): where the bus goes. Opened,
+  // I am at the stop.
+  const busMenu = busAsk((s) => s.at);
+  useEffect(() => { if (busMenu && !mini && !move && !ride) toStop(); }, [busMenu]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => busAsk.setState({ at: null }), [view]);      // (it does not follow me to the next scene)
   // Sent somewhere from outside the room (a game picked in Play Games): down (or up) the stairs, once any trip under way is over.
   const askedFloor = goFloor((s) => s.to);
   useEffect(() => {
     if (mini || askedFloor == null || move) return;
-    goFloor.setState({ to: null });
-    takeStairs(askedFloor);
+    const home = !!goFloor.getState().home;
+    goFloor.setState({ to: null, home: false });
+    takeStairs(askedFloor, home);
   }, [askedFloor, move, mini]);   // eslint-disable-line react-hooks/exhaustive-deps
   /** Who is on each floor just now (online), for the stairs' menu. */
   const onFloor = (f: string) => people.filter((u) => { const q = presence[u.id]; return q && q.state !== 'offline' && floorOf(q) === f; }).length;
@@ -1581,8 +1876,11 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
     if (deskMenu) return setDeskMenu(null);
     if (drinkMenu) return setDrinkMenu(null);
     if (stairsMenu) return setStairsMenu(null);
-    if (mini || move) return;
+    if (busMenu) return busAsk.setState({ at: null });
+    if (mini || move || ride?.sent || (me && view && onBus(me.id, view))) return;      // (on the bus, or not yet off it: nothing to do but ride)
     const t = targetAt(roomXY(e));
+    if (t?.kind === 'stairs' && fit?.outdoors && fit.things.bus) { const at = roomXY(e); return busAsk.setState({ at: { x: at.x + 6, y: at.y - 10 } }); }      // a bus stop: home, or on to another stop
+    if (armed && t?.kind !== 'door' && t?.kind !== 'stairs') return shoot(e);      // nerf mode: a click fires (doors and stairs still work)
     if (t?.kind === 'door') return takeStairs(t.to);           // out of a door
     if (t?.kind === 'stairs' && fit?.outdoors) return takeStairs(fit.things.back?.to ?? '');      // back in (from the lake: back to the campsite)
     if (t?.kind === 'stairs') { const at = roomXY(e); return setStairsMenu({ x: at.x + 6, y: at.y - 10 }); }
@@ -1600,18 +1898,21 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
     if (t.what === 'trash') { if (onMyFeet()) setHolding(true); return; }                     // the bin: a wad of paper in my hand, to throw at it
     if (t.what === 'wardrobe') return void useStore.setState({ settingsOpen: 'character' });  // the wardrobe: the character builder
     if (t.what === 'desk') return setDeskMenu({ x: t.rect[0] + t.rect[2] / 2, y: t.rect[1] + 14 });
-    if (SOURCES.includes(t.what as Source)) return setDrinkMenu({ x: t.rect[0] + t.rect[2], y: t.rect[1] - 20, from: t.what as Source });      // the fridge and the like: what would you like?
+    if (SOURCES.includes(t.what as Source)) return setDrinkMenu({ x: t.rect[0] + t.rect[2], y: t.rect[1] - 20, from: sceneMenu(t.what) });      // the fridge and the like: what would you like?
     send({ t: 'place', place: myPlace === t.what ? '' : t.what });                            // a named place (the same one again: back to "I'm here")
   };
   const pointAt = (e: ReactMouseEvent<HTMLDivElement>) => {
+    pointer.current = roomXY(e);
     const found = mini ? null : targetAt(roomXY(e));
     const t = canPick || found?.kind === 'photo' ? found : null;
     const fitSays = t?.kind === 'seat' && fit && !t.mine ? fit.game.says?.(Number(t.seat.key.slice(1))) : undefined;
     const say = !t ? null : t.kind === 'door' ? (FITS[t.to]?.things.door.say ?? 'Go outside') : t.kind === 'stairs' && fit?.outdoors ? (fit.things.back?.say ?? 'Go back inside') :t.kind === 'stairs' ? (fit ? 'Take the stairs: back up, or to another basement' : 'Take the stairs down')
       : fitSays ? fitSays : t.kind === 'photo' ? 'Look closer' : t.kind === 'arcade' || (t.kind === 'seat' && t.seat.key === 'arcade0') ? 'Play the arcade machine'
       : t.kind === 'seat' ? (t.mine ? 'Get up' : 'Sit here') : t.kind === 'taken' ? 'Taken' : t.kind === 'games' ? 'Play a game'
-      : t.kind === 'floor' ? 'Stand here' : t.what === 'trash' ? binSays() : SPOT_SAYS[t.what] ?? '';
-    if (say !== (hot?.say ?? null)) setHot(say === null ? null : { say, can: t?.kind !== 'taken' });
+      : t.kind === 'floor' ? 'Stand here' : t.what === 'trash' ? binSays() : (SCENE_HELD[sceneMenu(t.what)]?.says ?? SPOT_SAYS[t.what] ?? '');
+    // (the pointer hand only over what does something: in a scene, open ground is walked to on a click but is not a thing)
+    const can = t?.kind !== 'taken' && !(fit && t?.kind === 'floor');
+    if (say !== (hot?.say ?? null) || can !== (hot?.can ?? false)) setHot(say === null ? null : { say, can });
   };
 
   return (
@@ -1621,13 +1922,16 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
         {space[0] > 0 && !crop && <Yard zoom={zoom} at={corner} />}
         <div className="club-at" style={crop ? { left: corner[0], top: corner[1], width: VW * zoom, height: VH * zoom, overflow: 'hidden' } : { left: corner[0], top: corner[1] }}>
         <div className="club-crop" style={crop ? { left: -crop[0] * zoom, top: -crop[1] * zoom } : undefined}>
-        <div className={`club${hot?.can ? ' hot' : ''}`} ref={clubNode} style={{ zoom, width: CLUB.w, height: CLUB.h }} title={hot?.say || undefined} onClick={clickRoom} onMouseMove={pointAt} onMouseLeave={() => setHot(null)}>
+        <div className={`club${hot?.can ? ' hot' : ''}${armed && !mini ? ' armed' : ''}`} ref={clubNode} style={{ zoom, width: CLUB.w, height: CLUB.h }} title={hot?.say || undefined} onClick={clickRoom} onContextMenu={shoot} onMouseMove={pointAt} onMouseLeave={() => setHot(null)}>
           {fit && (
             <>
               {/* its picture and the pieces in front of people, in the season's set for an outdoor scene (client/src/season.tsx) */}
               <SceneArt fit={fit} piece={piece} />
               <RoomLight lights={fit.lights} />
               {fit.game.Room && <fit.game.Room layout={fit} mini={mini} seated={seated} />}
+              {/* its music player, tuned to the place's own station (./ScenePlayer.tsx) */}
+              <ScenePlayer fit={fit} mini={mini} />
+              {fit.things.bus && <BusRun fit={fit} mini={mini} />}
               {/* the holidays' decorations in this fit-out, if it has any (client/src/holidays/rooms.ts) */}
               <HolidayDecor room={fit.id} />
             </>
@@ -1729,7 +2033,7 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
               <div key={u.id} className={`actor${talking ? ' speaking' : ''}`} title={`${u.name} — ${presenceText(p)}`}
                 style={(() => { const mk = marksOf(u), d = mk.drink; return { '--hx': `${mk.hand[0]}px`, '--hy': `${mk.hand[1]}px`, '--fy': `${mk.faceY}px`, '--skin': mk.skin,
                   '--cup-x': `${d.hold[0]}px`, '--cup-y': `${d.hold[1]}px`, '--sip-x': `${d.sip[0]}px`, '--sip-y': `${d.sip[1]}px`, '--sit-dy': `${d.sit}px` } as CSSProperties; })()}
-                onClick={mini ? undefined : (e) => { e.stopPropagation(); const a = actors.current.get(u.id); if (a && a.goal.fx !== 'gone') setMenu(menu?.id === u.id ? null : { id: u.id, x: a.x, y: a.y }); }}
+                onClick={mini ? undefined : (e) => { e.stopPropagation(); if (armed) return shoot(e); const a = actors.current.get(u.id); if (a && a.goal.fx !== 'gone') setMenu(menu?.id === u.id ? null : { id: u.id, x: a.x, y: a.y }); }}
                 ref={(el) => { if (el) nodes.current.set(u.id, el); else nodes.current.delete(u.id); }}>
                 <i className="sprite" style={{ '--k': 1, '--up': SPRITE_UP, '--rows': SPRITE_ROW_COUNT, backgroundImage: `url(${sheetOf(u, today)})`, '--nude': !asleep && p.place === 'showering' ? `url(${nudeSheetOf(u)})` : undefined } as CSSProperties} />
                 {/* (--nude: the sheet they are drawn from in the shower. Asking for it is what draws it, so it is only there while they are showering) */}
@@ -1741,6 +2045,10 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
                 {(said[u.id] || bubble) && <span className={`say${said[u.id] ? ' chat' : ''}`} style={u.status ? { bottom: 60 } : undefined}>{said[u.id]?.text ?? bubble}</span>}
                 <span className="fx" aria-hidden />
                 <i className="drink" aria-hidden />
+                {/* a Nerf gun in the other hand, and in a war the hearts over the head (../nerf.tsx) */}
+                {armedIds.has(u.id) && <canvas className="aim-behind" width={96} height={66} aria-hidden />}
+                {armedIds.has(u.id) && <canvas className="aim-front" width={96} height={66} aria-hidden />}
+                {!heldHere && <Hearts id={u.id} />}
                 {/* a wad of paper for the bin, in my other hand: drag it back and let go to throw it */}
                 {holding && !mini && u.id === me?.id && <i className="wad" title="Drag back, and let go to throw" onPointerDown={startAim} onClick={(e) => e.stopPropagation()} />}
               </div>
@@ -1749,9 +2057,6 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
           {/* the dotted line while a throw is aimed: five dots, each fainter than the last, over the first third of the
               throw and no more (startAim moves them); and the band back to the hand */}
           <div className="club-aim" ref={aimNode}><b />{Array.from({ length: 5 }, (_, k) => <i key={k} />)}</div>
-          {/* the football: drag it back and let go to kick it (the room moves it: see the frame loop) */}
-          {!fit && <div className="club-ball" ref={ballNode} title={mini ? undefined : 'Drag the ball back, and let go to kick it'}
-            onPointerDown={mini ? undefined : startKick} onClick={(e) => e.stopPropagation()} />}
           {!fit && petDefs.map((d) => (
             <div key={d.id} className={`pet ${d.kind}`} data-pet={d.id} title={d.name}
               onClick={mini ? undefined : (e) => { e.stopPropagation(); const p = pets.current.get(d.id); if (p && p.pose !== 'gone') setMenu(menu?.id === `pet:${d.id}` ? null : { id: `pet:${d.id}`, x: p.x - 6, y: p.y + 16 }); }}
@@ -1760,7 +2065,7 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
             </div>
           ))}
           {stairsMenu && !mini && (
-            <div className="act-menu stairs-menu" style={{ left: Math.max(4, Math.min(CLUB.w - 110, stairsMenu.x)), top: Math.max(4, Math.min(CLUB.h - 30 - FIT_LIST.length * 11, stairsMenu.y)), zIndex: 4000 }} onClick={(e) => e.stopPropagation()}>
+            <div className="act-menu stairs-menu" ref={menuRows} style={{ left: Math.max(4, Math.min(CLUB.w - 110, stairsMenu.x)), top: Math.max(4, Math.min(CLUB.h - 20 - Math.min(MENU_ROWS, FIT_LIST.length) * 14, stairsMenu.y)), zIndex: 4000 }} onClick={(e) => e.stopPropagation()}>
               <b>{fit ? 'Where to?' : 'Downstairs: which basement?'}</b>
               {fit && <button onClick={() => takeStairs('')}>Back upstairs{onFloor('') ? ` (${onFloor('')})` : ''}</button>}
               {FIT_LIST.filter((f) => f.id !== view).map((f) => (
@@ -1768,19 +2073,33 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
               ))}
             </div>
           )}
+          {busMenu && !mini && (() => {
+            // the bus: home (the front yard), and every stop on the route but this one, one to a row, four shown
+            // (opened above the click where it fits: I am stood at the stop just under it, and must not be hidden)
+            const stops = BUS_STOPS.filter((f) => f.id !== view), rowsN = (view !== BUS_HOME ? 1 : 0) + stops.length;
+            const tall = 20 + Math.min(MENU_ROWS, Math.max(1, rowsN)) * 14;
+            return (
+              <div className="act-menu stairs-menu bus-menu" ref={menuRows} style={{ left: Math.max(4, Math.min(CLUB.w - 110, busMenu.x)), top: busMenu.y - tall - 30 >= 4 ? busMenu.y - tall - 30 : Math.max(4, Math.min(CLUB.h - tall, busMenu.y)), zIndex: 4000 }} onClick={(e) => e.stopPropagation()}>
+                <b>The bus: where to?</b>
+                {view !== BUS_HOME && <button className="home" onClick={() => rideTo(BUS_HOME)}>Home: the front yard{onFloor(BUS_HOME) ? ` (${onFloor(BUS_HOME)})` : ''}</button>}
+                {stops.map((f) => <button key={f.id} title={f.blurb} onClick={() => rideTo(f.id)}>{f.title}{onFloor(f.id) ? ` (${onFloor(f.id)})` : ''}</button>)}
+                {!stops.length && view === BUS_HOME && <button disabled>No stops on the route yet</button>}
+              </div>
+            );
+          })()}
           {deskMenu && !mini && (
             <div className="act-menu" style={{ left: Math.max(4, Math.min(CLUB.w - 70, deskMenu.x - 30)), top: Math.max(4, deskMenu.y), zIndex: 4000 }} onClick={(e) => e.stopPropagation()}>
               <b>At your desk</b>
               {([['gaming', 'Gaming'], ['working', 'Working'], ['prompting', 'Prompting'], ['vcall', 'Video call'], ['sleeping', 'Sleeping']] as [Place, string][]).map(([place, label]) => (
-                <button key={place} onClick={() => { send({ t: 'place', place: myPlace === place ? '' : place }); setDeskMenu(null); }}>{myPlace === place ? `Stop ${label.toLowerCase()}` : label}</button>
+                <button key={place} onClick={() => { send({ t: 'place', place: myPlace === place ? '' : place, byHand: true }); setDeskMenu(null); }}>{myPlace === place ? `Stop ${label.toLowerCase()}` : label}</button>
               ))}
             </div>
           )}
           {!mini && <RadioMenu floor={view} w={CLUB.w} h={CLUB.h} />}
           {drinkMenu && !mini && (
             <div ref={drinkMenuNode} className="act-menu" style={{ left: Math.max(4, Math.min(CLUB.w - 70, drinkMenu.x + 2)), top: Math.max(4, Math.min(CLUB.h - 90, drinkMenu.y)), zIndex: 4000 }} onClick={(e) => e.stopPropagation()}>
-              <b>{HELD[drinkMenu.from].title}</b>
-              {HELD[drinkMenu.from].items.map(([kind, label]) => (
+              <b>{menuOf(drinkMenu.from).title}</b>
+              {menuOf(drinkMenu.from).items.map(([kind, label]) => (
                 <button key={kind} onClick={() => { send({ t: 'drink', kind }); setDrinkMenu(null); }}>{label}</button>
               ))}
               {me && presence[me.id]?.drink && <button onClick={() => { send({ t: 'drink', kind: '' }); setDrinkMenu(null); }}>Put it down</button>}
@@ -1812,7 +2131,7 @@ export const Hangout = memo(function Hangout({ mini = false }: { mini?: boolean 
       </div>
       {fit?.game.Side && !mini && <fit.game.Side layout={fit} mini={mini} seated={seated} />}
       </div>
-      <i className={`club-dark${move && move.phase !== 'in' ? ' on' : ''}`} aria-hidden />
+      <i className={`club-dark${(move && move.phase !== 'in') || swap ? ' on' : ''}${swap ? ' slow' : ''}`} aria-hidden />
       {photo && <div className="lightbox wall" onClick={() => setPhoto(null)}><img src={photo} alt="" onError={() => setPhoto(null)} /></div>}
     </section>
   );

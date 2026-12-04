@@ -21,9 +21,9 @@ import { makeDrawGuess } from './drawguess.ts';
 import { cleanLook } from '../shared/look.ts';
 import { cleanPet } from '../shared/pet.ts';
 import { cleanDesk } from '../shared/desk.ts';
-import { makeTable } from './games.ts';
-import { ballNow, kick, STEP_MS } from './ball.ts';
-import { fitGoing, fitHello, fitMessage, fitPlaying, floorOf, loadFitGames, setFloor, UPSTAIRS } from './floor.ts';
+import { makeBrowser } from './browser.ts';
+import { makeTables } from './games.ts';
+import { BUS_ROUTE, fitGoing, fitHello, fitMessage, fitPlaying, floorOf, LINGER, loadFitGames, setFloor, UPSTAIRS } from './floor.ts';
 import { toss, TOSS_STEP_MS } from '../client/src/toss.ts';
 import { CLUB } from '../client/src/clubhouse.gen.ts';
 import { LAYOUT as YARD } from '../client/src/basement/backyard.gen.ts';
@@ -34,6 +34,7 @@ import { execFile, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import { kickFromVoice, onVoiceChange, restartLiveKit, startLiveKit, stopLiveKit, voiceReady, voiceToken } from './livekit.ts';
 import { achieve } from './achievements.ts';
+import { nerfInit, nerfMessage, nerfPresence, nerfState } from './nerf.ts';
 
 // ───────────────────────── helpers ─────────────────────────
 
@@ -157,13 +158,17 @@ const INLINE = /^(image|audio|video)\//;
 // ───────────────────────── live state ─────────────────────────
 
 /** `watching`: whose shared screens this person has open, so the one sharing can see who is looking. */
-type Voice = { channelId: number; muted: boolean; deafened: boolean; sharing: boolean; watching: string[]; /** they have the Player's video large (the Theatre view, or full screen) */ big: boolean;
+type Voice = { channelId: number; muted: boolean; deafened: boolean; sharing: boolean; /** their camera is on (a phone's too: it may not share a screen, but it has a camera) */ camera: boolean; watching: string[]; /** whose cameras this person has open */ seeing: string[]; /** they have the Player's video large (the Theatre view, or full screen) */ big: boolean;
   /** what they are sharing, in a few words: the window or screen they picked ("Elden Ring", "Screen 1") */ label: string };
 type Conn = {
   ws: WebSocket; userId: string; kind: string; alive: boolean; hits: number;
   /** The sign-in this connection came in on (its hash): when that is ended, so is the connection. */
   session: string;
   activity: { state: string; label: string }; voice: Voice | null;
+  /** The page has said what its person is doing (its first 'activity'). Until then it does not count for presence:
+   *  a Mac asleep with a tab open wakes for a minute every half hour, the tab reconnects, and it read "At the computer"
+   *  until the page said "Away" a moment later (Hayley, 2026-11-21). A phone never says, so it counts at once. */
+  heard: boolean;
 };
 const conns = new Set<Conn>();
 /** How much each person has sent in the last ten seconds, over every window they have open. The allowance is the
@@ -254,13 +259,12 @@ setInterval(() => {
   }
 }, 60_000).unref();
 // 'here' is a seat or a point on the floor that somebody clicked in the room; it comes with where (`at`).
-const PLACES = new Set(['gaming', 'watching', 'kitchen', 'peeing', 'pooping', 'bathroom', 'sleeping', 'working', 'cleaning', 'exercising', 'showering', 'prompting', 'doomscrolling', 'vcall', 'calling', 'away', 'here', 'imhere', 'chillin']);
+const PLACES = new Set(['gaming', 'watching', 'kitchen', 'peeing', 'pooping', 'bathroom', 'sleeping', 'working', 'cleaning', 'exercising', 'showering', 'prompting', 'doomscrolling', 'reading', 'vcall', 'calling', 'away', 'here', 'imhere', 'chillin']);
 // The short errands wear off by themselves, so nobody is left in the bathroom overnight because they forgot to say they
 // were back. The rest last until they are changed (the page takes "sleeping" and "away" back when its person returns).
 const PLACE_MS: Record<string, number> = { peeing: 3 * 60_000, pooping: 10 * 60_000, bathroom: 10 * 60_000, kitchen: 20 * 60_000, showering: 20 * 60_000, cleaning: 60 * 60_000, exercising: 90 * 60_000, calling: 45 * 60_000 };
 // Things people do in the room, on their own or (the last three) to somebody else. The server only passes them on.
-// ('kick': walking up to the football, with the way it was aimed. The kick itself is its own message, sent when they get there: see ball.ts.)
-const ACTS = new Set(['dance', 'cheer', 'lap', 'spin', 'laugh', 'cry', 'highfive', 'hug', 'punch', 'pet', 'kick']);
+const ACTS = new Set(['dance', 'cheer', 'lap', 'spin', 'laugh', 'cry', 'highfive', 'hug', 'punch', 'pet']);
 // Paper thrown at the bin in the kitchen. A throw is worked out here (client/src/toss.ts, which the page also uses to
 // draw the aiming line) and everybody is sent the same flight. How many each person has got in is kept for good;
 // how many in a row, only while the server runs.
@@ -305,7 +309,12 @@ const askOpen = new Set<string>();
 // go and whatever else they do, then it is finished. At a desk it stands on the desk rather than in the hand. `since` tells one drink from the next: the room has them walk to the fridge for each new one.
 // (anything else in the hand is counted the same way: off the coffee table, out of the microwave, a toy from the console)
 const DRINKS = new Set(['beer', 'coffee', 'tiki', 'water', 'coke', 'book', 'cigarette', 'bong', 'remote', 'chips', 'vape',
-  'pizza', 'burger', 'pasta', 'salad', 'hotdog', 'taco', 'ramen', 'popcorn', 'yoyo', 'slinky', 'spinner', 'cube', 'eightball']);
+  'pizza', 'burger', 'pasta', 'salad', 'hotdog', 'taco', 'ramen', 'popcorn', 'yoyo', 'slinky', 'spinner', 'cube', 'eightball',
+  'punch', 'shot',
+  // each scene's own (client/src/components/Clubhouse.tsx SCENE_HELD): from its cooler, counter, cart or bar
+  'lemonade', 'icepop', 'sportsdrink', 'soda', 'peanuts', 'apple', 'cider', 'banana', 'cottoncandy', 'corndog', 'coconut',
+  'shavedice', 'watermelon', 'nachos', 'milkshake', 'champagne', 'cocktail', 'whiskey', 'trailmix', 'cocoa', 'milk', 'sake',
+  'tea', 'matcha', 'dango', 'energy', 'candybar', 'protein', 'orange', 'slushie', 'cookie', 'icecream', 'fries']);
 const DRINK_MS = 30 * 60_000;
 const drinkMs = (kind: string) => (kind === 'coffee' ? 2 * 60 * 60_000 : DRINK_MS);
 // What is in their hand. Kept on disk too, so a restart of the server does not take anybody's drink away.
@@ -361,13 +370,13 @@ function standAt(userId: string, at: { x: number; y: number; seat: string }) {
 const [PX, PY, PW, PH] = YARD.things.pool as number[];
 const inPool = (x: number, y: number) => x >= PX && x < PX + PW && y >= PY && y < PY + PH;
 const SPOT_IDLE_MS = Number(process.env.CHATTERDAY_SPOT_IDLE_MS) || 3 * 60_000;      // (shorter only for trying it out)
-const TOUCHES = new Set(['place', 'floor', 'fit', 'act', 'kick', 'toss', 'arcade', 'drink', 'game', 'board', 'watch']);      // ('watch': a game open large in front of them, watched: client/src/basement/sound.ts)
+const TOUCHES = new Set(['place', 'floor', 'bus', 'fit', 'act', 'toss', 'arcade', 'drink', 'game', 'board', 'watch']);      // ('watch': a game open large in front of them, watched: client/src/basement/sound.ts)
 const touched = new Map<string, number>();
 setInterval(() => {
   const now = Date.now();
   for (const [id, p] of places) {
     if (p.place !== 'here' || now - Math.max(p.since, touched.get(id) ?? 0) < SPOT_IDLE_MS) continue;
-    if (p.at?.seat && (floorOf(id) === 'dnd' || floorOf(id) === 'outside' || floorOf(id) === 'backyard' || floorOf(id) === 'lake' || floorOf(id).startsWith('minigolf'))) continue;      // (nor does a seat round the campfire, in the backyard, on the dock or by the golf: people sit and talk, and wait for a bite)
+    if (p.at?.seat && (floorOf(id) === 'dnd' || floorOf(id) === 'outside' || floorOf(id) === 'backyard' || floorOf(id) === 'lake' || floorOf(id).startsWith('minigolf') || LINGER.has(floorOf(id)))) continue;      // (nor does a seat round the campfire, in the backyard, on the dock or by the golf: people sit and talk, and wait for a bite)
     if (floorOf(id) === 'backyard' && p.at && inPool(p.at.x, p.at.y)) continue;      // (nor does swimming about in the pool)
     leaveSpot(id);
     if (floorOf(id)) setFloor(id, '');
@@ -381,7 +390,7 @@ function presenceOf(userId: string) {
   return floor ? { ...p, floor } : p;
 }
 function presenceHere(userId: string) {
-  const all = [...conns].filter((c) => c.userId === userId);
+  const all = [...conns].filter((c) => c.userId === userId && c.heard);      // (a window that has not said yet: see Conn.heard)
   const voice = all.find((c) => c.voice)?.voice ?? null;
   const u = userById(userId);
   const z = sleeping(userId);
@@ -400,6 +409,8 @@ function presenceHere(userId: string) {
   return { state: best.state, label: best.label, voice, place: at?.place ?? '', since: at?.since ?? 0, slot, at: at?.at, drink: cup ? { kind: cup.kind, since: cup.since } : undefined,
     ...(play ? { playing: play } : {}) };
 }
+/** When each person last called the bus (one ride at a time). */
+const lastBus = new Map<string, number>();
 function broadcast(msg: unknown, except?: Conn) {
   const data = JSON.stringify(msg);
   for (const c of conns) if (c !== except && c.ws.readyState === 1) c.ws.send(data);
@@ -416,7 +427,10 @@ function toUser(userId: string, msg: unknown) {
 }
 /** The time on the clubhouse clock, for lines in the log. */
 const stamp = () => new Date().toLocaleTimeString('en-US', { hour12: false, timeZone: houseZone() });
-const pushPresence = (userId: string) => broadcast({ t: 'presence', userId, presence: presenceOf(userId) });
+const pushPresence = (userId: string) => { broadcast({ t: 'presence', userId, presence: presenceOf(userId) }); nerfPresence(); };
+// the Nerf guns (./nerf.ts): everybody hears of a dart (the page shows only those on its floor), and the war needs to
+// know who is online
+nerfInit({ send: (m) => broadcast(m), floorOf, online: (id) => presenceOf(id).state !== 'offline' });
 // A game somebody is in here (the card table upstairs, or one of the basement's), for their status: "Playing Bowling",
 // "Waiting to play Hearts". The games do not say when it changes, so it is looked at again after every move anybody
 // makes at a game and every few seconds (a game put away for being left, a seat given up for being gone), and pushed
@@ -431,7 +445,7 @@ function playingNow(userId: string): { game: string; waiting: boolean; watching?
     if (mine) return mine;
     const w = watching.get(userId);
     if (!w || Date.now() - w.at > 150_000) return null;
-    const game = w.id === 'table' ? gameTable.going() : fitGoing(w.id, w.part);
+    const game = w.id === 'table' ? gameTable.going(w.part) : fitGoing(w.id, w.part);
     return game ? { game, waiting: false, watching: true } : null;
   } catch { return null; }
 }
@@ -469,8 +483,8 @@ function toChannel(channelId: number, msg: unknown, except?: Conn) {
 const dmsOf = (userId: string) => all<{ id: number; name: string }>("SELECT id, name FROM channels WHERE kind = 'dm'")
   .filter((c) => c.name.split('|').includes(userId)).map((c) => ({ id: c.id, with: c.name.split('|').find((x) => x !== userId)! }));
 
-// ── the game table: the games themselves are in games.ts, which is handed these ways to reach people ──
-const gameTable = makeTable({
+// ── the game tables, one for every game: the games themselves are in games.ts, which is handed these ways to reach people ──
+const gameTable = makeTables({
   send(userId, msg) { const data = JSON.stringify(msg); for (const c of conns) if (c.userId === userId && c.ws.readyState === 1) c.ws.send(data); },
   everyone: () => [...new Set([...conns].map((c) => c.userId))],
   online: (userId) => [...conns].some((c) => c.userId === userId),
@@ -493,6 +507,9 @@ const mirror = makeMirror({
   showering: () => [...places.keys()].map((id) => placeOf(id)).filter((p) => p?.place === 'showering').map((p) => p!.since),
   everyone: (msg) => broadcast(msg),
 });
+
+// ── the shared browser (server/browser.ts): one web page on this PC that everybody can open, watch and drive ──
+const browser = makeBrowser({ everyone: (msg) => broadcast(msg), isAdmin: (uid) => userById(uid)?.role === 'admin' });
 
 // ── who was on when: one row for each stretch somebody was online, and each stretch in voice ──
 run('UPDATE spans SET open = 0');                               // whatever was open when the server last stopped ended then
@@ -597,9 +614,15 @@ function buildId() {
   return String(Math.round(newest));
 }
 let build = buildId();
+// A new build is announced only once it has stood still for 45 seconds: several builds a few minutes apart (one fix after
+// another, or two sessions at once) used to reload everybody's page once each (2026-11-21: seven times in a quarter of
+// an hour). Now a burst of them is one reload, when it is over.
+let seen = build, seenAt = Date.now();
 setInterval(() => {
   const now = buildId();
-  if (now && now !== build) { build = now; broadcast({ t: 'build', build }); }
+  if (!now || now === build) { seen = build; return; }
+  if (now !== seen) { seen = now; seenAt = Date.now(); return; }
+  if (Date.now() - seenAt >= 45_000) { build = now; broadcast({ t: 'build', build }); }
 }, 15_000).unref();
 
 // ───────────────────────── the wall: the weather outside ──────────────────────────────────────────────
@@ -1032,6 +1055,10 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     return json(res, 200, { token: await voiceToken(me, Number(channelId)) });
   }
 
+  if (m === 'POST' && p === '/browser/token') {
+    try { return json(res, 200, await browser.token(me)); } catch (e: any) { return json(res, 503, { error: e.message }); }
+  }
+
   if (m === 'POST' && p === '/profile') {
     const b = await readJson(req);
     let name = me.name;
@@ -1082,6 +1109,20 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   if (m === 'POST' && p === '/sounds') {
     const b = await readJson(req);
     if (!get("SELECT 1 FROM files WHERE id = ? AND kind = 'sound'", String(b.fileId))) return json(res, 400, { error: 'Upload the sound first.' });
+    // `mine`: 'entrance' or 'exit' makes it my own clip for that, not a button: kept off the soundboard (entrance_for
+    // is me), nobody else can pick it, and it is picked for me at once. The own clip it replaces in that place goes,
+    // unless it is still my other one (or came from the host's "entrance sounds" folder, which looks after its own).
+    if (b.mine === 'entrance' || b.mine === 'exit') {
+      const col = b.mine === 'entrance' ? 'entrance' : 'exit_sound', other = b.mine === 'entrance' ? me.exit_sound : me.entrance;
+      const made = run('INSERT INTO sounds (name, emoji, file_id, user_id, created_at, entrance_for) VALUES (?, ?, ?, ?, ?, ?)',
+        String(b.name ?? b.mine).trim().slice(0, 24) || b.mine, 'note', String(b.fileId), me.id, Date.now(), me.id);
+      const old = me[col as 'entrance' | 'exit_sound'];
+      run(`UPDATE users SET ${col} = ? WHERE id = ?`, Number(made.lastInsertRowid), me.id);
+      if (old && old !== other) run('DELETE FROM sounds WHERE id = ? AND user_id = ? AND entrance_for = ?', old, me.id, me.id);
+      broadcast({ t: 'sounds', sounds: sounds() });
+      tellSounds(me.id);
+      return json(res, 200, { ok: true, me: selfUser(userById(me.id)!) });
+    }
     run('INSERT INTO sounds (name, emoji, file_id, user_id, created_at) VALUES (?, ?, ?, ?, ?)',
       String(b.name ?? 'sound').trim().slice(0, 24) || 'sound', String(b.emoji ?? 'note').slice(0, 16) || 'note', String(b.fileId), me.id, Date.now());
     broadcast({ t: 'sounds', sounds: sounds() });
@@ -1090,7 +1131,14 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   if (m === 'GET' && p === '/board') return json(res, 200, { w: BOARD_W, h: BOARD_H, data: boardData(), pict: drawGuess.stateFor(me.id) });
   if (m === 'DELETE' && p.startsWith('/sounds/')) {
     const s = get<any>('SELECT * FROM sounds WHERE id = ?', Number(p.slice(8)));
-    if (s && (admin || s.user_id === me.id)) { run('DELETE FROM sounds WHERE id = ?', s.id); broadcast({ t: 'sounds', sounds: sounds() }); }
+    if (s && (admin || s.user_id === me.id)) {
+      const whose = all<{ id: string }>('SELECT id FROM users WHERE entrance = ? OR exit_sound = ?', s.id, s.id);
+      run('DELETE FROM sounds WHERE id = ?', s.id);
+      run('UPDATE users SET entrance = NULL WHERE entrance = ?', s.id);
+      run('UPDATE users SET exit_sound = NULL WHERE exit_sound = ?', s.id);
+      broadcast({ t: 'sounds', sounds: sounds() });
+      for (const u of whose) tellSounds(u.id);
+    }
     return json(res, 200, { ok: true });
   }
 
@@ -1523,7 +1571,7 @@ function onSocket(ws: WebSocket, user: UserRow, kind: string, session: string) {
   const meter = meters.get(user.id) ?? { hits: 0, bytes: 0 };
   meters.set(user.id, meter);
   const c: Conn = {
-    ws, userId: user.id, kind, session, alive: true, activity: { state: 'desk', label: '' }, voice: null,
+    ws, userId: user.id, kind, session, alive: true, activity: { state: 'desk', label: '' }, voice: null, heard: false,
     get hits() { return meter.hits; }, set hits(n: number) { meter.hits = n; },      // (shared by all this person's windows: see `meters`)
   };
   conns.add(c);
@@ -1538,10 +1586,12 @@ function onSocket(ws: WebSocket, user: UserRow, kind: string, session: string) {
   for (const r of all<any>('SELECT channel_id, MAX(id) AS id FROM messages GROUP BY channel_id')) if (canSee(user.id, r.channel_id)) lastIds[r.channel_id] = r.id;
   ws.send(JSON.stringify({
     t: 'ready', me: selfUser(user), users: users.map(publicUser), channels: channels(), presence,
-    sounds: sounds(), settings: settings(), previews: Object.fromEntries(previews), lastIds, music: musicOut(), weather, build, dms: dmsOf(user.id),
-    ball: ballNow(), arcade: arcadeScores(), toss: tossMade, fits: fitHello(), disco,
+    sounds: sounds(), settings: settings(), previews: Object.fromEntries(previews), lastIds, music: musicOut(), weather, build: seen, dms: dmsOf(user.id),
+    arcade: arcadeScores(), toss: tossMade, nerf: nerfState(), fits: fitHello(), disco,
   }));
   pushPresence(user.id);
+  // (a page that never says what it is doing, an old one say, counts after a few seconds as it always did)
+  if (!c.heard) setTimeout(() => { if (!c.heard && conns.has(c)) { c.heard = true; pushPresence(c.userId); } }, 5000).unref();
 
   ws.on('pong', () => { c.alive = true; });
   // A frame the 'ws' library refuses (bigger than maxPayload, or malformed) arrives here as an 'error', and the
@@ -1658,7 +1708,8 @@ function onMessage(c: Conn, d: any) {
     case 'activity': {
       const state = typeof d.state === 'string' && Object.hasOwn(RANK, d.state) ? d.state : 'desk';
       const label = String(d.label ?? '').slice(0, 60);
-      if (state === c.activity.state && label === c.activity.label) return;
+      if (c.heard && state === c.activity.state && label === c.activity.label) return;
+      c.heard = true;
       c.activity = { state, label };
       achieve.activity(uid, state);
       pushPresence(uid);
@@ -1701,10 +1752,11 @@ function onMessage(c: Conn, d: any) {
       break;
     }
     case 'voice': {
+      const idList = (v: unknown, not: string): string[] => (Array.isArray(v) ? v.filter((x: unknown) => typeof x === 'string' && x.length <= 40 && x !== not).slice(0, 8) : []);
       const was = c.voice;
       const channelId = Number(d.channelId);
       c.voice = d.channelId != null && get("SELECT 1 FROM channels WHERE id = ? AND kind = 'voice'", channelId)
-        ? { channelId, muted: !!d.muted, deafened: !!d.deafened, sharing: !!d.sharing, big: !!d.big, watching: Array.isArray(d.watching) ? d.watching.filter((x: unknown) => typeof x === 'string' && x.length <= 40 && x !== uid).slice(0, 8) : [],
+        ? { channelId, muted: !!d.muted, deafened: !!d.deafened, sharing: !!d.sharing, camera: !!d.camera, big: !!d.big, watching: idList(d.watching, uid), seeing: idList(d.seeing, uid),
           label: d.sharing && typeof d.label === 'string' ? cleanName(d.label.slice(0, 200)).slice(0, 60) : '' }
         : null;
       if (was?.sharing && !c.voice?.sharing && previews.delete(uid)) broadcast({ t: 'preview', userId: uid, data: null });
@@ -1717,6 +1769,8 @@ function onMessage(c: Conn, d: any) {
       if (was && !c.voice) say('left voice');
       if (!was?.sharing && c.voice?.sharing) say(`started sharing a screen${d.sound ? ' WITH the sound of the PC' : ', without sound'}`);
       if (was?.sharing && !c.voice?.sharing) say('stopped sharing');
+      if (!was?.camera && c.voice?.camera) say('turned their camera on');
+      if (was?.camera && c.voice && !c.voice.camera) say('turned their camera off');
       pushPresence(uid);
       if (!was && c.voice) spanStart(uid, 'voice');
       if (was && !c.voice && ![...conns].some((o) => o.userId === uid && o.voice)) spanEnd(uid, 'voice');
@@ -1744,8 +1798,7 @@ function onMessage(c: Conn, d: any) {
       if (kind === 'pet' && (!userById(pet)?.pet || presenceOf(pet).state === 'offline')) return;
       lastAct.set(uid, Date.now());
       c.hits += 5;
-      const aim = kind === 'kick' ? [Number(d.dx), Number(d.dy)].map((v) => (Number.isFinite(v) ? Math.max(-80, Math.min(80, Math.round(v * 10) / 10)) : 0)) : [0, 0];      // kicking: which way, and how hard
-      broadcast({ t: 'act', id: ++actIds, kind, from: uid, target, pet, dx: aim[0], dy: aim[1] });
+      broadcast({ t: 'act', id: ++actIds, kind, from: uid, target, pet });
       achieve.act(uid, kind, target, pet);
       break;
     }
@@ -1758,6 +1811,14 @@ function onMessage(c: Conn, d: any) {
       pushPresence(uid);
       break;
     }
+    case 'bus': {                                   // on the bus, from the stop they are stood at to another: everybody is told, and each page plays the bus there and at the other end (client/src/basement/busride.tsx)
+      const from = floorOf(uid);
+      if (typeof d.to !== 'string' || !BUS_ROUTE.has(d.to) || !BUS_ROUTE.has(from) || d.to === from || Date.now() - (lastBus.get(uid) ?? 0) < 8000) return;
+      lastBus.set(uid, Date.now());
+      const lead = Math.max(0, Math.min(6000, Math.round(Number(d.lead)) || 0));      // (how far on the bus they got on already was: client/src/basement/busride.tsx)
+      broadcast({ t: 'fit', id: 'bus', op: 'ride', by: uid, from, to: d.to, lead });
+      break;
+    }
     case 'fit':                                     // a basement fit-out's own game (server/basement/<id>.ts)
       // (`game` names a part of one, 'pool' or 'darts': floor.ts keeps when each part was last played by it, so a page
       // sending a new long one every time had filled the server's memory with them for five minutes at a go)
@@ -1765,15 +1826,9 @@ function onMessage(c: Conn, d: any) {
       fitMessage(uid, d);
       pushPlaying();
       break;
-    case 'kick': {                                  // the football: they have walked up to it, and this is the kick. Everyone is sent the same roll
-      const [x, y, dx, dy] = [d.x, d.y, d.dx, d.dy].map(Number);
-      c.hits += 5;
-      if (![x, y, dx, dy].every(Number.isFinite)) return;
-      const r = kick({ x, y }, dx, dy);
-      if (r) broadcast({ t: 'ball', path: r.path, ms: STEP_MS, goal: r.goal, by: uid });
-      if (r && r.goal >= 0) achieve.award(uid, 'goal');
+    case 'nerf':                                    // a Nerf gun taken off the rack, hung back up, or fired (./nerf.ts)
+      nerfMessage(uid, d);
       break;
-    }
     case 'toss': {                                  // a wad of paper thrown at the bin: from where, and how far back the hand was drawn (the way it goes)
       const [x, y, dx, dy] = [d.x, d.y, d.dx, d.dy].map(Number);
       if (![x, y, dx, dy].every(Number.isFinite) || x < 0 || x > CLUB.w || y < 0 || y > CLUB.h || Date.now() - (lastToss.get(uid) ?? 0) < 500) return;
@@ -1930,7 +1985,7 @@ function onMessage(c: Conn, d: any) {
       pushPlaying();
       break;
     }
-    case 'game':                   // the game table: picking a game, seats, moves (all checked in games.ts)
+    case 'game':                   // the game tables: picking a game, seats, moves (all checked in games.ts)
       gameTable.handle(uid, d);
       pushPlaying();
       break;
@@ -1939,6 +1994,9 @@ function onMessage(c: Conn, d: any) {
       if (back && c.ws.readyState === 1) c.ws.send(JSON.stringify(back));
       break;
     }
+    case 'browser':                // the shared browser: opened, closed, or (the admin) switched off or on
+      browser.handle(c, d);
+      break;
     case 'board': {                // a pen stroke, a fill or a wipe on the whiteboard: kept here, and passed on to everybody else
       if (d.op === 'pict') { drawGuess.handle(uid, d); break; }        // Draw & Guess: open, join, leave, begin, a guess, stop, "a different word"
       const did = drawOn(d, uid);
@@ -2143,7 +2201,8 @@ function importEntrances() {
   const entries = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile());
   const files = new Set(entries.map((e) => e.name.slice(0, 120)));
   const say = (file: string, why: string) => { if (!entranceSaid.has(`${file}: ${why}`)) { entranceSaid.add(`${file}: ${why}`); console.log(`[entrance] "${file}" is not in use: ${why}`); } };
-  const clips = () => all<any>('SELECT s.id, s.file_id, s.entrance_for, f.name AS file, f.size FROM sounds s LEFT JOIN files f ON f.id = s.file_id WHERE s.entrance_for IS NOT NULL');
+  // (only the folder's own clips: one a person uploaded for themself in Settings is theirs, not the folder's)
+  const clips = () => all<any>("SELECT s.id, s.file_id, s.entrance_for, f.name AS file, f.size FROM sounds s LEFT JOIN files f ON f.id = s.file_id WHERE s.entrance_for IS NOT NULL AND s.user_id = 'entrance'");
   let changed = 0;
   for (const entry of entries) {
     const file = entry.name.slice(0, 120), base = entry.name.replace(/\.[^.]+$/, '').trim();

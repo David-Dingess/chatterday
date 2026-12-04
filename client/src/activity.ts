@@ -3,7 +3,7 @@ import { native } from './native';
 import type { RawActivity } from './native';
 import { chime } from './sfx';
 import { hooks, mentionsMe, send, useStore, userName, veiled } from './store';
-import { setMuted } from './voice';
+import { setMuted, stopCamera } from './voice';
 
 const S = useStore.getState;
 export let lastNative: RawActivity | null = null;
@@ -78,6 +78,7 @@ let lockMuted = false;
 function onLock(locked: boolean) {
   const s = S();
   if (locked) {
+    if (s.voice.camera) void stopCamera();        // (a locked PC is nobody at it: its camera does not stay on, and does not come back by itself)
     if (s.prefs.lockMute && s.voice.channelId != null && !s.voice.muted) { lockMuted = true; void setMuted(true, true); }
   } else if (lockMuted) {
     lockMuted = false;

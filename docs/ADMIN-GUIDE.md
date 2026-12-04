@@ -140,7 +140,7 @@ Some things in the house are better found than read about. A few hints, and no a
 - Cats like high places.
 - The arcade's high-score board is very public.
 - Click the people, not just the furniture.
-- There is a football. The house keeps count of that too.
+- The bus stop out front goes a long way. Most places it stops have a game, and the house keeps count.
 - Some places in the house finish what you're doing for you, eventually. Some don't.
 
 If a friend asks how you knew about any of this, just say you're the admin.

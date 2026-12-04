@@ -6,6 +6,7 @@
 // The browser is sent the zone this works out (settings.tz) and keeps its clock by it (client/src/clock.ts).
 import { getKV } from './db.ts';
 import { validZone } from './weather.ts';
+import { setHouseZone } from '../client/src/clock.ts';
 
 /** The host PC's own zone. */
 export const hostZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -14,7 +15,9 @@ export const envZone = () => (validZone(process.env.CHATTERDAY_TZ) ? process.env
 /** The zone the house keeps. */
 export function houseZone(): string {
   const tz = getKV('tz');
-  return validZone(tz) ? tz : envZone() || hostZone();
+  const z = validZone(tz) ? tz : envZone() || hostZone();
+  setHouseZone(z);                 // (the scenes' rules, shared with the browser, read client/src/clock.ts)
+  return z;
 }
 
 const formats = new Map<string, Intl.DateTimeFormat>();

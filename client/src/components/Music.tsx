@@ -7,6 +7,7 @@ import { ask, playerLevel, send, setPrefs, toast, useStore } from '../store';
 import { joinVoice, setBigPlayer } from '../voice';
 import type { Playing, Playlist, Track } from '../types';
 import { Icon, SureButton } from './ui';
+import { stationLabel, stationOf } from '../../../shared/stations.ts';
 
 // The player for the voice chat. Somebody types what they want, the server finds the top hit on YouTube, and
 // everyone in voice plays that same video from YouTube at the same moment, each at their own volume. Most
@@ -377,17 +378,22 @@ export const MusicBox = memo(function MusicBox() {
 // The boombox upstairs, the jukebox in the game room and the radios in the backyard and at the campfire are all the
 // Player. One click with nothing on puts on Lofi Girl's lo-fi stream at once (the server finds today's id: music.ts,
 // LOFI_RADIO); with something on, a little menu in the room: the lo-fi instead, the Player off, or leave it.
-// The Player belongs to the voice chat, so somebody who is not in it (or is at the Game Table) gets a menu that takes
-// them there, and the lo-fi starts once they are in if nothing is on by then.
+// In a scene (the carnival, the arcade...) the radio is tuned to that place's own station instead of the lo-fi
+// (shared/stations.ts: carnival music at the carnival), and its menu offers both.
+// The Player belongs to the voice chat, so somebody who is not in it (or is in VC2) gets a menu that takes
+// them there, and the station starts once they are in if nothing is on by then.
 const LOFI_RADIO = 'radio:lofi';
 const useRadio = create<{ at: { x: number; y: number; name: string } | null }>(() => ({ at: null }));
 const mainVoice = () => useStore.getState().channels.find((c) => c.kind === 'voice')?.id;
 const inMainVoice = () => { const id = mainVoice(); return id != null && useStore.getState().voice.channelId === id; };
+/** The floor I am on ('' upstairs). */
+const myFloor = () => { const s = useStore.getState(); return (s.me && s.presence[s.me.id]?.floor) || ''; };
 const lofi = () => send({ t: 'music', op: 'add', q: LOFI_RADIO });
+const tune = (floor = myFloor()) => send({ t: 'music', op: 'add', q: stationOf(floor) });
 /** A radio clicked at (x, y) in the room's own pixels. */
 export function clickRadio(x: number, y: number, name = 'The radio') {
   if (useRadio.getState().at) return void useRadio.setState({ at: null });
-  if (inMainVoice() && !useStore.getState().music.current) return lofi();
+  if (inMainVoice() && !useStore.getState().music.current) return tune();
   useRadio.setState({ at: { x, y, name } });
 }
 /** Closes the radio's menu if it is open (true if it was), for a click anywhere else in the room. */
@@ -399,7 +405,7 @@ export function closeRadio() {
 /** What pointing at a radio says. */
 export function radioSays(name = 'The radio') {
   const s = useStore.getState(), cur = s.music.current;
-  return !inMainVoice() ? `${name}: it plays in the voice chat` : cur ? `${name} is playing ${cur.title}` : `${name}: click for lo-fi`;
+  return !inMainVoice() ? `${name}: it plays in the voice chat` : cur ? `${name} is playing ${cur.title}` : `${name}: click for ${stationOf(myFloor()) === LOFI_RADIO ? 'lo-fi' : stationLabel(myFloor()).replace(/^./, (c) => c.toLowerCase())}`;
 }
 /** The menu, drawn in the room (in its own pixels, w by h). `floor`: it closes when I take the stairs. */
 export function RadioMenu({ floor, w, h }: { floor: string; w: number; h: number }) {
@@ -422,8 +428,8 @@ export function RadioMenu({ floor, w, h }: { floor: string; w: number; h: number
     const id = mainVoice();
     if (id == null) return;
     await joinVoice(id);
-    // (a moment for the server to know I am in, then the lo-fi, unless somebody has put something on meanwhile)
-    setTimeout(() => { if (inMainVoice() && !useStore.getState().music.current) lofi(); }, 1500);
+    // (a moment for the server to know I am in, then the station, unless somebody has put something on meanwhile)
+    setTimeout(() => { if (inMainVoice() && !useStore.getState().music.current) tune(floor); }, 1500);
   };
   return (
     <div className="act-menu" style={{ left: Math.max(4, Math.min(w - 90, at.x)), top: Math.max(4, Math.min(h - 48, at.y)), zIndex: 4000 }} onClick={(e) => e.stopPropagation()}>
@@ -432,7 +438,8 @@ export function RadioMenu({ floor, w, h }: { floor: string; w: number; h: number
         {voiceOn && <button disabled={connecting} onClick={() => void join()}>{cur ? 'Join the voice chat to hear it' : 'Join the voice chat and play it'}</button>}
         <button onClick={done}>Leave it</button>
       </>) : (<>
-        <button onClick={() => { send({ t: 'music', op: 'stop' }); lofi(); done(); }}>Lo-fi radio</button>
+        <button onClick={() => { send({ t: 'music', op: 'stop' }); tune(floor); done(); }}>{stationLabel(floor)}</button>
+        {stationOf(floor) !== LOFI_RADIO && <button onClick={() => { send({ t: 'music', op: 'stop' }); lofi(); done(); }}>Lo-fi radio</button>}
         {cur && <button onClick={() => { send({ t: 'music', op: 'stop' }); done(); }}>Turn it off</button>}
         <button onClick={done}>Leave it</button>
       </>)}

@@ -1,0 +1,178 @@
+/* The recording studio (client/src/basement/studio.tsx): the meters, cones, ON AIR, LEDs, lava lamp and tapes drawn over
+   the room, the playing-along pads, and the beat machine. Everything is in the room's own dots (zoomed with it). */
+.studio-meter, .studio-vu, .studio-cone, .studio-head, .studio-screenglow, .studio-onair, .studio-onairglow, .studio-led, .studio-lava,
+.studio-tape, .studio-hitring, .studio-note, .studio-say, .studio-hot, .studio-listen, .studio-micbtn, .studio-pads, .studio-keys,
+.studio-panel, .studio-machine { position: absolute; display: block; }
+.studio-meter, .studio-vu, .studio-cone, .studio-head, .studio-screenglow, .studio-onair, .studio-onairglow, .studio-led, .studio-lava,
+.studio-hitring, .studio-note, .studio-say { pointer-events: none; }
+.studio-hot, .studio-tape { cursor: pointer; }
+
+/* the console's meters: four LEDs a channel, green to red from the foot */
+.studio-meter { display: flex; flex-direction: column-reverse; gap: 0.5px; padding: 0.5px 1px; box-sizing: border-box; }
+.studio-meter b { flex: 1; display: block; border-radius: 0.3px; background: transparent; }
+.studio-meter b.on.q0, .studio-meter b.on.q1 { background: #5aff7a; box-shadow: 0 0 1.5px #5aff7a; }
+.studio-meter b.on.q2 { background: #ffd23a; box-shadow: 0 0 1.5px #ffd23a; }
+.studio-meter b.on.q3 { background: #ff4a3a; box-shadow: 0 0 1.5px #ff4a3a; }
+/* the rack's VU meters: a needle from the foot */
+.studio-vu { overflow: hidden; }
+.studio-vu b { position: absolute; left: 50%; bottom: -1px; width: 0.5px; height: 7px; margin-left: -0.25px; background: #1a1008; transform-origin: 50% 100%; transition: transform 0.08s linear; }
+/* the monitors' cones: a ring pushed out with the kick */
+.studio-cone { border-radius: 50%; box-sizing: border-box; border: 1px solid rgba(255, 230, 150, 0.7); background: radial-gradient(closest-side, rgba(255, 220, 120, 0.25), transparent);
+  transition: transform 0.05s linear, opacity 0.08s linear; }
+/* the arrangement's playhead, and the screens' glow */
+.studio-head { width: 0.6px; background: #fff; box-shadow: 0 0 1px #fff; }
+.studio-screenglow { border-radius: 2px; box-shadow: 0 0 10px 4px rgba(90, 150, 255, 0.45); mix-blend-mode: screen; transition: opacity 0.1s linear; }
+/* ON AIR, lit */
+.studio-onair { background: url(/basement/studio/onair.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.studio-onairglow { border-radius: 50%; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 80, 50, 0.55), rgba(255, 60, 40, 0.15) 60%, transparent);
+  animation: studio-glow 2.4s ease-in-out infinite alternate; }
+@keyframes studio-glow { from { opacity: 0.75; } to { opacity: 1; } }
+/* the LED strips: a wash of their colour under the soffit (and under the console's armrest) */
+.studio-led { mix-blend-mode: screen; background: linear-gradient(to bottom, var(--led), transparent); filter: blur(1px); transition: opacity 0.09s linear; }
+.studio-led.under { background: radial-gradient(closest-side, var(--led), transparent); }
+/* the lava lamp: blobs of wax rising and falling in the glass */
+/* (clipped to the glass as drawn: five dots wide at its top, nine at its foot) */
+.studio-lava { overflow: hidden; clip-path: polygon(2px 0, 7px 0, 9px 100%, 0 100%); }
+.studio-lava b { position: absolute; bottom: 0; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe08a, #ffb03a 55%, #f27a2a); animation: studio-wax ease-in-out infinite alternate; }
+@keyframes studio-wax { 0% { transform: translateY(0) scale(1, 0.9); } 45% { transform: translateY(-10px) scale(0.9, 1.15); } 100% { transform: translateY(-15px) scale(1.05, 0.95); } }
+/* the tapes on the shelf */
+.studio-tape { background: url(/basement/studio/tapes.png) 0 0 no-repeat; image-rendering: pixelated; }
+.studio-tape.playing { animation: studio-tapeon 0.9s ease-in-out infinite alternate; }
+@keyframes studio-tapeon { from { filter: brightness(1.1) drop-shadow(0 0 1px #ffd27a); } to { filter: brightness(1.4) drop-shadow(0 0 2px #ffd27a); } }
+/* live hits: a ring off the drum, notes off the keys; the singer's line */
+.studio-hitring { width: 14px; height: 8px; border-radius: 50%; border: 1px solid rgba(255, 240, 200, 0.95); box-sizing: border-box; animation: studio-ring 0.5s ease-out forwards; }
+@keyframes studio-ring { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+.studio-note { font-size: 7px; line-height: 1; color: #ffe6a8; text-shadow: 0 0 1px #3a1a08; animation: studio-note 1.2s ease-out forwards; }
+@keyframes studio-note { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(3px, -14px); opacity: 0; } }
+.studio-say { transform: translateX(-50%); font-size: 5.5px; font-weight: 700; line-height: 1.1; white-space: nowrap; padding: 1px 2.5px; border-radius: 2px;
+  background: #fff8ec; color: #3a1a3a; border: 0.5px solid #8a5a8a; animation: studio-say 2.6s linear forwards; }
+@keyframes studio-say { 0% { opacity: 0; transform: translate(-50%, 2px); } 8% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; } to { opacity: 0; } }
+
+/* buttons drawn in the room: Listen, the mic */
+.studio-listen, .studio-micbtn { transform: translateX(-50%); font: inherit; font-size: 6px; font-weight: 800; line-height: 1; white-space: nowrap; padding: 1.5px 4px; border-radius: 4px; cursor: pointer;
+  color: #1a0a1a; background: linear-gradient(#ffe0f0, #ff9ad0); border: 0.5px solid #7a2a5a; box-shadow: 0 0 4px rgba(255, 120, 200, 0.6); }
+.studio-listen.on { color: #c8ffd8; background: linear-gradient(#2a5a3a, #1a3a26); border-color: #5aff8a; box-shadow: 0 0 3px rgba(90, 255, 140, 0.5); }
+.studio-listen:hover, .studio-micbtn:hover { filter: brightness(1.12); }
+.studio-micbtn { transform: none; }
+/* (the house's buttons jump 2px down-right when pressed, which threw out the Listen button's centring: it moved; and
+   "Listening" is wider than "Listen", so it is as wide as the longer either way) */
+.studio-listen { min-width: 42px; box-sizing: border-box; text-align: center; }
+.studio-listen:active:not(:disabled) { transform: translateX(-50%); box-shadow: 0 0 4px rgba(255, 120, 200, 0.6); }
+.studio-listen.on:active:not(:disabled) { box-shadow: 0 0 3px rgba(90, 255, 140, 0.5); }
+.studio-micbtn:active:not(:disabled) { transform: none; }
+
+/* the pads at the drums, the keys at the keyboard */
+.studio-pads, .studio-keys { display: flex; flex-wrap: wrap; gap: 1.5px; padding: 2px; border-radius: 2px; background: rgba(20, 14, 24, 0.92); border: 0.5px solid #6a5a7a; max-width: 110px; }
+.studio-pads button, .studio-keys button { font: inherit; font-size: 5px; font-weight: 700; line-height: 1.1; min-width: 16px; padding: 2px 1.5px; border-radius: 1.5px; cursor: pointer;
+  color: #1a1018; background: var(--pc, #f2ece0); border: 0.5px solid #2a1a2a; display: flex; flex-direction: column; align-items: center; }
+.studio-pads button em, .studio-keys button em { font-style: normal; font-size: 4px; opacity: 0.6; }
+.studio-pads button:active, .studio-keys button:active { filter: brightness(1.4); transform: translateY(0.5px); }
+.studio-pads span { font-size: 4.5px; color: #ffc8e8; width: 100%; text-align: center; }
+.studio-keys { max-width: none; }
+.studio-keys button { min-width: 7px; height: 22px; justify-content: flex-end; background: linear-gradient(#ffffff, #e8e0d0); }
+
+/* the little panels: the gold records, the tape shelf */
+.studio-panel { left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; min-width: 140px; max-width: 240px; padding: 4px 6px 5px; font-size: 6px; line-height: 1.3; color: #f4e6f0;
+  background: rgba(24, 16, 28, 0.97); border: 0.5px solid #c88ab4; border-radius: 2px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); cursor: default; }
+.studio-panel header { display: flex; align-items: center; gap: 4px; }
+.studio-panel h4 { margin: 0 0 3px; flex: 1; font-family: VT323, monospace; font-size: 10px; font-weight: 400; color: #ffcf6a; }
+.studio-panel ol { margin: 0; padding: 0; list-style: none; }
+.studio-panel ol li { display: flex; gap: 4px; padding: 0.5px 0; }
+.studio-panel ol li em { width: 7px; color: #c8a050; font-style: normal; }
+.studio-panel ol li span { flex: 1; }
+.studio-panel ol li.me span { color: #ffcf6a; font-weight: 700; }
+.studio-panel .none, .studio-panel .tip { margin: 3px 0 0; color: #b8a0b8; font-size: 5.2px; }
+.studio-panel button { font: inherit; font-size: 5.5px; font-weight: 700; color: #2a1020; background: linear-gradient(#ffe0f0, #e8a0c8); border: 0.5px solid #7a3a5a; border-radius: 1.5px; padding: 0.5px 3px; cursor: pointer; }
+.studio-panel button.go { background: linear-gradient(#8ae0a0, #3a9a5a); color: #082a12; border-color: #1e5a2e; }
+.studio-panel button.x { background: none; color: #f4e6f0; border: 0; font-size: 7px; }
+.studio-panel.tapes { width: 240px; max-width: none; }
+.studio-panel .bounce { display: flex; gap: 3px; margin-bottom: 3px; }
+.studio-panel .bounce input { flex: 1; font: inherit; font-size: 6px; padding: 1px 2px; color: #1a0a14; background: #fff8f0; border: 0.5px solid #7a3a5a; border-radius: 1px; min-width: 0; }
+.studio-panel ul { margin: 0; padding: 0; list-style: none; max-height: 150px; overflow: auto; }
+.studio-panel ul li { display: flex; align-items: center; gap: 3px; padding: 1px 0; border-top: 0.5px solid rgba(200, 140, 180, 0.2); }
+.studio-panel ul li.on { background: rgba(255, 210, 120, 0.12); }
+.studio-panel ul li span { flex: 1; font-size: 5px; color: #d8c0d4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-panel ul li span b { color: #fff2d8; font-size: 6px; }
+.studio-panel .cas { width: 13px; height: 10px; flex: none; background: url(/basement/studio/tapes.png) 0 0 no-repeat; image-rendering: pixelated; }
+
+/* ── the beat machine ──
+   Every class of its own is prefixed studio-: the app's global .row, .seg, .live, .empty and .muted rules (flex-wrap, a
+   9px dot, 16px !important type) would otherwise reach in and break the grid. */
+.studio-machine { left: 8px; top: 6px; width: 512px; box-sizing: border-box; padding: 4px 6px 4px; font-size: 7px; line-height: 1.2; color: #e8e0ec; user-select: none; cursor: default;
+  background: linear-gradient(#24202c, #18141e); border: 0.5px solid #5a4a6a; border-radius: 3px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.7), inset 0 0.5px 0 rgba(255, 255, 255, 0.08); }
+.studio-machine b { font-weight: 700; }
+.studio-machine button, .studio-machine select, .studio-machine input { font: inherit; font-size: 6.5px; }
+.studio-machine button { color: #e8e0ec; background: linear-gradient(#3a3446, #2a2434); border: 0.5px solid #5a4e6a; border-radius: 1.5px; padding: 0.5px 3px; cursor: pointer; line-height: 1.3; }
+.studio-machine button:hover:not(:disabled) { filter: brightness(1.2); }
+.studio-machine button:disabled { opacity: 0.3; cursor: default; }
+.studio-machine button.on { background: linear-gradient(#ffcf6a, #e89a3a); color: #2a1408; border-color: #8a5a1a; }
+.studio-machine button.go { background: linear-gradient(#8ae0a0, #3a9a5a); color: #082a12; border-color: #1e5a2e; font-weight: 800; }
+.studio-machine button.stop { background: linear-gradient(#ff9a8a, #d8483a); color: #2a0806; border-color: #7a1e1a; font-weight: 800; }
+.studio-machine button.listen { background: linear-gradient(#ffe0f0, #ff9ad0); color: #2a0a1a; border-color: #7a2a5a; font-weight: 800; box-shadow: 0 0 3px rgba(255, 120, 200, 0.6); }
+.studio-machine button.listen.on { background: linear-gradient(#2a5a3a, #1a3a26); color: #c8ffd8; border-color: #5aff8a; box-shadow: none; }
+.studio-machine button.x { margin-left: auto; background: none; border: 0; font-size: 9px; padding: 0 2px; }
+.studio-machine select { width: auto !important; min-width: 0; height: auto; color: #e8e0ec; background: #2a2434; border: 0.5px solid #5a4e6a; border-radius: 1.5px; padding: 0 1px; }
+.studio-machine header { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; margin-bottom: 3px; }
+.studio-machine header .title { font-family: VT323, monospace; font-size: 12px; font-weight: 400; color: #ff9ad0; letter-spacing: 0.5px; margin-right: 2px; text-shadow: 0 0 3px rgba(255, 90, 180, 0.6); }
+.studio-machine header label { display: flex; align-items: center; gap: 1px; color: #b8a8c8; font-size: 7px !important; font-weight: 400; margin: 0; padding: 0; text-transform: none; letter-spacing: 0; }
+.studio-machine header label em { font-size: 7px !important; font-style: normal; color: #ffcf6a; min-width: 13px; font-weight: 700; }
+.studio-machine header label button { padding: 0 2px; }
+.studio-machine header input[type=range] { width: 32px; margin: 0 1px; }
+.studio-machine .studio-seg { display: flex; gap: 0; padding: 0; background: none; border-radius: 0; }
+.studio-machine .studio-seg button { flex: none; border-radius: 0; padding: 0.5px 3px; }
+.studio-machine .tapeon { color: #ffcf6a; font-weight: 700; }
+.studio-machine .studio-pats { display: flex; align-items: center; gap: 2px; margin-bottom: 3px; flex-wrap: wrap; }
+.studio-machine .studio-pats .lab { color: #b8a8c8; margin-right: 1px; }
+.studio-machine .studio-pats .chainlab { margin-left: 6px; cursor: help; }
+.studio-machine .pat { min-width: 12px; font-weight: 800; position: relative; }
+.studio-machine .pat.used::after { content: ''; position: absolute; right: 1px; top: 1px; width: 1.5px; height: 1.5px; border-radius: 50%; background: #5aff8a; }
+.studio-machine .studio-live { box-shadow: 0 0 0 0.5px #5aff8a, 0 0 3px #5aff8a; }
+.studio-machine .chain { min-width: 10px; padding: 0.5px 1px; font-weight: 700; }
+.studio-machine .chain.studio-empty { color: #6a5e7a; }
+.studio-machine .studio-gridwrap { position: relative; }
+.studio-machine .studio-colhead { position: absolute; top: 0; bottom: 0; display: block; pointer-events: none; background: rgba(255, 255, 255, 0.13); box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.4); }
+.studio-row { display: flex; flex-wrap: nowrap; gap: 0; align-items: center; height: 16px; margin-bottom: 1px; }
+.studio-row .studio-ctl { display: flex; align-items: center; gap: 1px; flex: none; overflow: hidden; }
+.studio-row .studio-name { width: 30px; flex: none; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.studio-row:not(.pitched) .studio-name { width: 45px; }
+.studio-row .penv { width: 14px; flex: none; font-size: 6px; text-align: center; color: #1a1020; background: #d8e0ff; border-radius: 1px; cursor: pointer; margin-right: 1px; }
+.studio-row .m { width: 9px; padding: 0; flex: none; }
+.studio-row .m.on { background: linear-gradient(#ff9a8a, #d8483a); color: #2a0806; }
+.studio-row .tvol { width: 25px; margin: 0 1.5px; flex: none; }
+.studio-row .r, .studio-row .c { width: 10px; padding: 0; flex: none; font-size: 6px; }
+.studio-row .studio-steps { display: flex; flex-wrap: nowrap; gap: 1px; flex: none; }
+.studio-row.studio-muted .studio-steps { opacity: 0.4; }
+.studio-cell { position: relative; height: 16px; flex: none; display: block; box-sizing: border-box; border-radius: 1px; cursor: pointer;
+  background: #2e2838; border: 0.5px solid #1a1620; }
+.studio-cell.odd { background: #262130; }
+.studio-cell.beat { border-left-color: #5a4e6a; }
+.studio-cell:hover { background: #3e3650; }
+.studio-cell.on { background: var(--tc); border-color: rgba(255, 255, 255, 0.35); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.5), 0 0 2px var(--tc); }
+.studio-row.pitched .studio-cell.on { background: linear-gradient(to top, var(--tc) calc(var(--h) * 70% + 30%), color-mix(in srgb, var(--tc) 35%, #1a1620) calc(var(--h) * 70% + 30%)); }
+.studio-cell em { position: absolute; left: 0; right: 0; bottom: 0.5px; font-size: 5.5px; font-style: normal; font-weight: 800; text-align: center; color: #0e0a14; line-height: 1; pointer-events: none; }
+.studio-cell u { position: absolute; inset: -1px; display: block; border-radius: 1.5px; border: 1px solid var(--fc); pointer-events: none; animation: studio-flash 0.9s ease-out forwards; }
+@keyframes studio-flash { from { opacity: 1; box-shadow: 0 0 4px var(--fc); } to { opacity: 0; box-shadow: 0 0 0 var(--fc); } }
+.studio-machine .studio-ruler { position: relative; display: flex; flex-wrap: nowrap; gap: 0; height: 9px; margin-top: 1px; }
+.studio-machine .studio-ruler i { display: block; flex: none; font-size: 7px; line-height: 1.2; white-space: nowrap; font-style: normal; color: #7a6e8a; border-left: 0.5px solid transparent; box-sizing: border-box; padding-left: 1px; }
+.studio-machine .studio-ruler i.beat { border-left-color: #5a4e6a; color: #b8a8c8; }
+.studio-machine .studio-ruler .playhead { position: absolute; top: 0; height: 3px; background: #5aff8a; border-radius: 1px; box-shadow: 0 0 3px #5aff8a; }
+.studio-machine footer { display: flex; justify-content: space-between; gap: 6px; margin-top: 3px; font-size: 7px; color: #a898b8; }
+.studio-machine footer .studio-warn { color: #ffb0d8; font-weight: 700; }
+.studio-machine footer .studio-who { white-space: nowrap; }
+.studio-machine footer .studio-who b { margin-left: 3px; }
+/* the sliders, drawn small (the browser's own are sized for a page, not a room zoomed twice over) */
+.studio-machine input[type=range] { -webkit-appearance: none; appearance: none; height: 2.5px; border-radius: 1px; background: #4a3e5a; cursor: pointer; padding: 0; }
+.studio-machine input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 3.5px; height: 7px; border-radius: 1px; background: #ff9ad0; border: 0.5px solid #2a0a1a; }
+.studio-machine input[type=range]::-moz-range-thumb { width: 3.5px; height: 7px; border-radius: 1px; background: #ff9ad0; border: 0.5px solid #2a0a1a; }
+.studio-row input[type=range]::-webkit-slider-thumb { background: #d8c8e8; }
+.studio-row input[type=range]::-moz-range-thumb { background: #d8c8e8; }
+
+/* ── the beat machine in the room's place (studio.tsx Full: the house's .gr-overlay over the room's panel), drawn in the
+   room's dots and scaled up to fill it ── */
+.main-view > .gr-overlay.studio-full, .gr-overlay.studio-full { background: radial-gradient(ellipse at 50% 35%, #2e1a3a, #140c1c 70%, #0a0610); }
+.gr-overlay.studio-full > .gr-box.studio-fullbox { background: transparent; border: 0; box-shadow: none; padding: 8px; display: flex; flex-direction: column; }
+.studio-fit { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.studio-fitbox { position: relative; flex: none; }
+.studio-fitin { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.studio-full .studio-machine { position: relative; left: auto; top: auto; }
+.studio-full .studio-machine button.x { font-size: 7px; padding: 0.5px 3px; border: 0.5px solid #5a4e6a; background: linear-gradient(#3a3446, #2a2434); }

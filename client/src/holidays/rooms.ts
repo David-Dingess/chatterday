@@ -93,13 +93,16 @@ const club: RoomDecor = {
     ],
     thanksgiving: [
       { s: 'cornucopia', x: 260, y: 250, z: 273 },      // on the kitchen table
-      { s: 'pumpkin', x: 137, y: 196, z: 214 }, { s: 'pumpkin', x: 356, y: 291, z: CONSOLE }, { s: 'pumpkin', x: 232, y: 310 },
+      { s: 'pumpkin', x: 137, y: 196, z: 214 }, { s: 'pumpkin', x: 232, y: 310 },      // (on the fridge, by the front door)
     ],
     christmas: [
-      { s: 'tree', x: 440, y: 263 },
-      { s: 'presents', x: 428, y: 308, presents: true },
-      { s: 'snowglobe', x: 417, y: 254, z: COFFEE },
-      { s: 'snowglobe', x: 390, y: 291, z: CONSOLE },
+      // the big tree in the open floor right of the beanbags (between the desks, the kitchen and the lounge's palm),
+      // its presents heaped round it all month
+      { s: 'bigtree', x: 279, y: 125 },
+      { s: 'giftpile', x: 270, y: 198 },
+      { s: 'bigglobe', x: 416, y: 248, z: COFFEE },
+      { s: 'nutcracker', x: 53, y: 151, z: 201 },       // in front of the potted tree by the basement stairs
+      { s: 'welcomemat', x: 246, y: 317, z: 2 },        // over the front door's own mat
     ],
   },
 };

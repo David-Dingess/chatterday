@@ -3,7 +3,7 @@
 
     python scripts/make-icons.py
 
-Writes client/public/icons.png (every icon in one row, white on clear, used as a mask so each icon
+Writes client/src/icons.png (every icon in one row, white on clear, used as a mask so each icon
 takes the colour of the text around it) and client/src/icons.gen.ts (their names, in order).
 To add one, add an 8x8 picture below and run this, then `npm run build`.
 """
@@ -65,13 +65,15 @@ ICONS = {
     'prompt': ['########', '#......#', '#.#....#', '#..#...#', '#.#....#', '#...##.#', '#......#', '########'],      # a terminal's prompt in a window: prompting
     'video': ['........', '#####..#', '#####.##', '########', '########', '#####.##', '#####..#', '........'],      # a video camera: on a video call
     'doom': ['.####...', '.#..#.#.', '.####.#.', '.#..#.#.', '.####.#.', '.#..####', '.####.#.', '........'],      # a phone, and an arrow scrolling down: doomscrolling
+    'book': ['........', '.##..##.', '#..##..#', '#..##..#', '#..##..#', '#..##..#', '########', '........'],      # an open book: Reading
     'shower': ['.####...', '#...#...', '....###.', '...#####', '........', '...#.#.#', '..#.#.#.', '...#.#.#'],
     'call': ['.....#..', '.....#..', '..####..', '..#..#..', '..####..', '..#.##..', '..##.#..', '..####..'],      # a brick of a phone, its aerial up: On the phone
     'mail': ['........', '########', '##....##', '#.#..#.#', '#..##..#', '#......#', '########', '........'],      # an envelope: Message
     'bubble': ['........', '#######.', '#.....#.', '#.#.#.#.', '#.....#.', '#######.', '.##.....', '.#......'],     # a speech bubble: Chats
     'tube': ['........', '.######.', '###.####', '###..###', '###...##', '###..###', '###.####', '.######.'],      # a rounded screen with a play arrow cut out of it: the Player (a label, not a button)
+    'loud': ['...#..#.', '..##...#', '####.#.#', '####.#.#', '####.#.#', '..##...#', '...#..#.', '........'],      # a speaker, two waves coming off it: the soundboard
+    'globe': ['..####..', '.##..##.', '########', '#.#..#.#', '#.#..#.#', '########', '.##..##.', '..####..'],      # a globe, its meridians and two parallels: the shared Browser
 }
-
 
 def main():
     names = list(ICONS)
@@ -85,7 +87,7 @@ def main():
                 if ch == '#':
                     px[i * 8 + x, y] = (255, 255, 255, 255)
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client')
-    img.save(os.path.join(root, 'public', 'icons.png'))
+    img.save(os.path.join(root, 'src', 'icons.png'))
     with open(os.path.join(root, 'src', 'icons.gen.ts'), 'w', encoding='utf8', newline='\n') as fh:
         fh.write('// Written by scripts/make-icons.py. Do not edit by hand.\n')
         fh.write('export const ICON_NAMES = [' + ', '.join(f"'{n}'" for n in names) + '] as const;\n')

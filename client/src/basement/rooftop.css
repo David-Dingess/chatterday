@@ -1,0 +1,101 @@
+/* The downtown rooftop (rooftop.tsx). Everything is in the room's own dots. */
+.rooftop-sky, .rooftop-stars, .rooftop-blimp, .rooftop-blimp .board, .rooftop-jet, .rooftop-skyline, .rooftop-gold, .rooftop-wink, .rooftop-beacon, .rooftop-neon,
+.rooftop-clock, .rooftop-fan, .rooftop-fan i, .rooftop-fire, .rooftop-flag, .rooftop-bird, .rooftop-dusk, .rooftop-goldwash, .rooftop-bulb, .rooftop-glow,
+.rooftop-window, .rooftop-firelight, .rooftop-flash, .rooftop-fw, .rooftop-bubble, .rooftop-hot, .rooftop-panel { position: absolute; display: block; }
+
+/* the sky by the hour, and the stars */
+.rooftop-sky { pointer-events: none; transition: background 20s linear; }
+.rooftop-stars { pointer-events: none; transition: opacity 6s linear; }
+.rooftop-stars::before, .rooftop-stars::after { content: ''; position: absolute; left: 0; top: 0; width: 1px; height: 1px; background: transparent; }
+.rooftop-stars::before {
+  box-shadow: 12px 8px #fff, 40px 22px #cfd8ff, 66px 4px #fff, 88px 30px #ffe8c0, 120px 12px #fff, 150px 26px #cfd8ff, 176px 6px #fff, 214px 18px #fff,
+    256px 9px #ffe8c0, 282px 28px #fff, 310px 14px #cfd8ff, 344px 5px #fff, 372px 24px #fff, 398px 10px #ffe8c0, 426px 30px #fff, 470px 16px #cfd8ff,
+    494px 4px #fff, 516px 22px #fff, 30px 40px #cfd8ff, 102px 44px #fff, 230px 38px #fff, 330px 42px #ffe8c0, 410px 40px #fff, 500px 44px #cfd8ff;
+  animation: rooftop-twinkle 5s steps(2) infinite;
+}
+.rooftop-stars::after {
+  box-shadow: 24px 16px #fff, 54px 34px #fff, 78px 14px #cfd8ff, 136px 4px #fff, 162px 36px #fff, 196px 10px #ffe8c0, 240px 24px #fff, 268px 2px #cfd8ff,
+    300px 34px #fff, 326px 20px #fff, 360px 32px #fff, 388px 2px #cfd8ff, 450px 6px #fff, 482px 30px #ffe8c0, 508px 12px #fff;
+  animation: rooftop-twinkle 7s steps(2) infinite reverse;
+}
+@keyframes rooftop-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* the skyline: day, and night faded in over it; the gold of the evening on it */
+.rooftop-skyline { pointer-events: none; image-rendering: pixelated; background-size: 100% 100%; background-repeat: no-repeat; transition: opacity 6s linear; }
+.rooftop-skyline.day { background-image: url(/basement/rooftop/skyday.png); }
+.rooftop-skyline.night { background-image: url(/basement/rooftop/skynight.png); }
+.rooftop-gold { pointer-events: none; mix-blend-mode: soft-light; background: linear-gradient(#ffb060, #ff8a40 60%, #ffcf80); transition: opacity 20s linear; }
+.rooftop-wink { pointer-events: none; image-rendering: pixelated; transition: opacity 6s linear; }
+.rooftop-beacon { width: 3px; height: 3px; border-radius: 50%; pointer-events: none; background: #ff4a4a; box-shadow: 0 0 3px 1px rgba(255, 60, 60, 0.8); animation: rooftop-blink 2s steps(1) infinite; }
+@keyframes rooftop-blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0.08; } }
+.rooftop-neon { pointer-events: none; mix-blend-mode: screen; border-radius: 2px; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 55%, transparent), transparent);
+  filter: blur(1px); transform: scale(1.5); }
+.rooftop-neon.buzz { animation: rooftop-buzz 6s steps(1) infinite; }
+@keyframes rooftop-buzz { 0%, 70%, 73%, 76%, 100% { opacity: 1; } 71%, 74% { opacity: 0.2; } }
+.rooftop-clock { pointer-events: none; overflow: visible; }
+
+/* the blimp and the jet, far off */
+.rooftop-blimp { left: 0; top: 0; width: 64px; height: 22px; pointer-events: none; image-rendering: pixelated; background: url(/basement/rooftop/blimp.png) 0 0 / 100% 100% no-repeat; }
+.rooftop-blimp .board { left: 14px; top: 5px; width: 31px; height: 6px; background: rgba(255, 220, 120, 0.55); mix-blend-mode: screen; animation: rooftop-blink 1.2s steps(1) infinite; }
+.rooftop-jet { left: 0; top: 0; width: 7px; height: 2px; pointer-events: none; background: linear-gradient(90deg, #c8ccd4, #f4f6f9 60%, #8a8e98); }
+.rooftop-jet::after { content: ''; position: absolute; right: 7px; top: 0; width: 60px; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7)); }
+.rooftop-jet.night { background: #2a2c34; }
+.rooftop-jet.night::after { width: 2px; right: -1px; top: -1px; height: 2px; background: #ff4a4a; box-shadow: -7px 1px 0 0 #4aff7a, 0 0 3px 1px rgba(255, 80, 80, 0.8); animation: rooftop-blink 1s steps(1) infinite; }
+
+/* on the roof: the fans, the fire, the flag, the chalk, the pigeons */
+.rooftop-fan { pointer-events: none; overflow: hidden; border-radius: 50%; transform-origin: 50% 50%; }
+.rooftop-fan i { position: absolute; inset: 1px; background: url(/basement/rooftop/fan.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; animation: rooftop-spin 0.5s linear infinite; }
+@keyframes rooftop-spin { to { transform: rotate(360deg); } }
+.rooftop-fire { pointer-events: none; image-rendering: pixelated; }
+.rooftop-flag { height: 5px; pointer-events: auto; cursor: help; background: repeating-linear-gradient(90deg, #e84a2a 0 3px, #f4f1e6 3px 6px);
+  clip-path: polygon(0 0, 100% 30%, 100% 70%, 0 100%); transform-origin: 0 50%; animation: rooftop-flap 0.8s ease-in-out infinite alternate; }
+@keyframes rooftop-flap { from { clip-path: polygon(0 0, 100% 20%, 92% 60%, 0 100%); } to { clip-path: polygon(0 10%, 96% 45%, 100% 85%, 0 90%); } }
+.rooftop-bird { left: 0; top: 0; width: 8px; height: 7px; cursor: pointer; image-rendering: pixelated; background: url(/basement/rooftop/pigeon.png) 0 0 / 36px 7px no-repeat; transform-origin: 4px 3px; }
+
+/* night: dark, with holes where the lamps are; the lamps, the bulbs, the lit glass, the fire's light */
+.rooftop-dusk { background: rgb(8, 10, 30); pointer-events: none; transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.rooftop-goldwash { pointer-events: none; mix-blend-mode: soft-light; background: linear-gradient(160deg, #ffb060, #ff7a40); transition: opacity 20s linear; }
+.rooftop-bulb { width: 8px; height: 7px; pointer-events: none; mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 246, 210, 0.95), rgba(255, 210, 120, 0.4) 50%, transparent);
+  animation: rooftop-bulb 3s ease-in-out infinite; }
+@keyframes rooftop-bulb { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(0.8); } }
+.rooftop-glow { width: 20px; height: 14px; pointer-events: none; mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 248, 220, 0.9), rgba(255, 220, 150, 0.3) 50%, transparent); }
+.rooftop-window { pointer-events: none; mix-blend-mode: screen; background: linear-gradient(rgba(255, 220, 140, 0.75), rgba(255, 180, 100, 0.5)); }
+.rooftop-firelight { pointer-events: none; mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 150, 60, 0.45), rgba(255, 120, 40, 0.15) 60%, transparent);
+  animation: rooftop-flicker 0.4s steps(3) infinite; }
+@keyframes rooftop-flicker { 0% { transform: scale(1); } 33% { transform: scale(0.94); } 66% { transform: scale(1.04); } }
+.rooftop-flash { pointer-events: none; mix-blend-mode: screen; }
+.rooftop-fw { pointer-events: none; image-rendering: pixelated; }
+
+/* words in the air */
+.rooftop-bubble { transform: translateX(-50%); font-size: 7px; font-weight: 700; line-height: 1.15; white-space: nowrap; pointer-events: none; color: #fff6dc;
+  text-shadow: 1px 1px 0 #1c1c22, -1px 0 0 #1c1c22, 0 -1px 0 #1c1c22, 1px 0 0 #1c1c22; animation: rooftop-rise 4.5s ease-out forwards; }
+.rooftop-bubble { white-space: normal; width: 130px; text-align: center; color: #e8f0ff; animation-duration: 5s; }
+@keyframes rooftop-rise { from { opacity: 0; margin-top: 4px; } 8% { opacity: 1; margin-top: 0; } 80% { opacity: 1; } to { opacity: 0; margin-top: -6px; } }
+
+/* what can be clicked */
+.rooftop-hot { cursor: pointer; border-radius: 2px; }
+
+/* the panels */
+.rooftop-panel { left: 150px; top: 112px; width: 226px; box-sizing: border-box; padding: 5px 7px 6px; border-radius: 4px; cursor: default;
+  background: rgba(22, 20, 34, 0.94); border: 1px solid #5a5070; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); color: #ece4d6; font-size: 7px; line-height: 1.3; }
+.rooftop-panel h4 { margin: 0 0 3px; font-size: 8.5px; color: #ffd890; }
+.rooftop-panel .tip { margin: 3px 0 0; opacity: 0.8; }
+.rooftop-panel > span { display: flex; align-items: baseline; gap: 4px; padding: 1px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.rooftop-panel > span em { width: 10px; font-style: normal; opacity: 0.6; }
+.rooftop-panel > span b { margin-left: auto; color: #ffd890; }
+.rooftop-panel > span.me { color: #a8f0c0; }
+.rooftop-panel > span.none { opacity: 0.7; border: 0; }
+.rooftop-panel button { font: inherit; font-size: 7px; color: #ece4d6; background: #3a3450; border: 1px solid #6a6088; border-radius: 3px; padding: 2px 4px; cursor: pointer; }
+.rooftop-panel button:hover { background: #4a4268; }
+.rooftop-panel button.on { background: #6a4a2a; border-color: #ffd890; color: #fff2c8; }
+.rooftop-panel button:disabled { opacity: 0.5; cursor: default; }
+.rooftop-fwpanel { left: 120px; top: 138px; }
+.rooftop-fwpanel .shells, .rooftop-fwpanel .cols { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; border: 0; }
+.rooftop-fwpanel .cols button { width: 14px; height: 11px; padding: 0; }
+.rooftop-fwpanel .cols button.on { box-shadow: 0 0 0 1px #fff2c8; }
+.rooftop-fwpanel .go { display: block; width: 100%; margin-top: 5px; padding: 3px; background: #8a3a2a; border-color: #ffb080; font-weight: 700; }
+.rooftop-fwpanel .go:hover:not(:disabled) { background: #a84a34; }
+.rooftop-scope { left: 140px; top: 4px; width: 240px; padding: 5px 6px; }
+.rooftop-scope canvas { display: block; image-rendering: pixelated; }
+.rooftop-scope p { margin: 3px 0 2px; min-height: 18px; }
+.rooftop-scope .btns { display: flex; justify-content: flex-end; gap: 4px; border: 0; }

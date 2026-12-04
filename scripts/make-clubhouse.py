@@ -3,7 +3,7 @@
 
     python scripts/make-clubhouse.py
 
-Writes client/public/clubhouse/base.png (floor, walls, things against the walls), over.png (a sheet
+Writes client/public/clubhouse/base.png (floor, walls, things against the walls), client/src/clubhouse-over.png (a sheet
 of free-standing pieces, each with a depth, so people pass behind or in front of them correctly)
 and client/src/clubhouse.gen.ts
 (where everything is: seats, screens, lights, and which floor cells can be walked on).
@@ -357,16 +357,6 @@ def stamp(c, x, y, lines, colours):
                 c.px(x + i, y + j, colours[ch])
 
 
-def item_ball(c, x, y):                                 # a football: white, a black patch in the middle, more round the edge (the one that is kicked round the room)
-    stamp(c, x, y, ['..wwwww..',
-                    '.kkwwwkk.',
-                    'wkwwwwwkw',
-                    'wwwwkwwww',
-                    'wwwkkkwww',
-                    'wwwkkkwww',
-                    'kwwwwwwwk',
-                    '.kwwwwwk.',
-                    '..wkkkw..'], dict(w=rgb('#f4f6f9'), k=rgb('#1b1c26')))
 
 
 DESK_UP = 10                         # how far the desks (and their chairs, and the beds that replace them) stand up the room from the foot of the wall: pushed right back, to leave a way along the room in front of them
@@ -1270,45 +1260,6 @@ def stairs():
     L['stairs'] = dict(rect=[X0, TOP, X1 - X0 + 1, BOT - TOP + 1], top=dict(x=X0 + 15, y=TOP - 4), steps=N, down='south')
 
 
-def goal():
-    """A football goal on the boards beside the foot of the stairs, against the bathroom's wall and in front of the fig, its mouth facing right, into the room: a white
-    frame and a net. Seen from above and in front, its two posts and the bar across them make one white line down its
-    mouth (the near post a little thicker), with the net going back from it to the banister: its roof, its sides, and
-    its back. The net is see-through: a ball in it shows through the mesh. `L['goal']` is the box inside it (left, top,
-    right, bottom: the ball is in when it is inside that) and where to set off the cheering. The server (server/ball.ts)
-    lets the net catch the ball, and the app shouts GOAL."""
-    BX, MX, YN, YS, HT = 46, 64, 196, 224, 12                           # its back, its mouth, its far side and its near side (on the floor), and how tall it is
-    frame = Mat('#f4f4f0', hi='#ffffff', lo='#a9adb8')
-    mesh = rgb('#f2f4f8')
-
-    def net(c):
-        for y in range(YN - HT, YS + 1):
-            for x in range(BX, MX):
-                roof = y < YS - HT                                      # over the roof and the far side, or down the near side
-                back = x - BX < 3
-                if (x + y) % 6 == 0 or (x - y) % 6 == 0:                        # a diamond mesh
-                    c.px(x, y, mesh)
-        for x in range(BX, MX + 1):                                     # the near side's foot along the floor, and the top of its back
-            c.px(x, YS, frame.lo)
-            c.px(x, YS - HT, frame.base if x > BX + 2 else frame.lo)
-        for y in range(YN - HT, YS + 1):                                # the back of it, down at the banister
-            c.px(BX, y, frame.lo)
-        for y in range(YN - HT, YS + 1):                                # the mouth: bar and posts, one white line
-            c.px(MX, y, frame.hi); c.px(MX + 1, y, frame.base)
-        for y in range(YS - HT, YS + 1):                                # the near post, a little thicker, its right side in shade
-            c.px(MX + 2, y, frame.lo)
-        c.rect(MX - 1, YN - HT - 1, MX + 2, YN - HT - 1, frame.lo)      # the bar's far end, over the far post
-    for x in range(BX + 1, MX + 3):                                     # its shadow on the boards
-        base.px(x, YS + 1, shade(base.get(x, YS + 1), 0.25))
-    put_over(net, YS + 1, edge=False)
-    crop = occluders[-1][0]                                             # the mesh is see-through
-    crop[(crop[..., :3] == np.array(mesh, np.uint8)).all(axis=-1), 3] = 120
-    block(BX - 1, YN - 1, MX + 1, YN)                                   # its far side, its near side and its back: the ball comes in only by the mouth
-    block(BX - 1, YS - 1, MX + 1, YS)
-    block(BX - 1, YN, BX, YS)
-    L['goal'] = dict(box=[BX + 1, YN + 1, MX, YS - 1], x=MX - 6, y=(YN + YS) // 2, mouth=MX)
-
-
 def media_console():
     """A low black media console against the near wall, to the right of the bin: the boy-cave corner. An LED strip
     glows along its top edge, two open cubbies show a games console and a stack of comics, and on top stand the toys:
@@ -1394,34 +1345,107 @@ def wad_sheet():
     return outline(t.a)
 
 
-def ball_sheet():
-    """The football that is kicked round the room: four pictures of it side by side, each a quarter turn on from the
-    last, for the app to step through as it rolls. Where it lies when the server starts: on the lounge's carpet,
-    between the theatre seats and the sofa, at the left."""
-    t = Cv(11, 11)
-    item_ball(t, 1, 1)
-    one = outline(t.a)
-    L['ball'] = dict(x=380, y=178, size=11)
-    return np.hstack([np.rot90(one, -k) for k in range(4)])
-
-
 DRINKS = ['beer', 'coffee', 'tiki', 'water', 'coke']
-# Everything that can be in somebody's hand, in the order of the sheet (drinks.png): what is in the fridge, then what
+# Everything that can be in somebody's hand, in the order of the sheet (client/src/clubhouse-drinks.png): what is in the fridge, then what
 # is on the coffee table, what comes out of the microwave, and the toys on the media console.
 TABLE_THINGS = ['book', 'cigarette', 'bong', 'remote', 'chips', 'vape']
 MICROWAVE_THINGS = ['pizza', 'burger', 'pasta', 'salad', 'hotdog', 'taco', 'ramen', 'popcorn']
 CONSOLE_THINGS = ['yoyo', 'slinky', 'spinner', 'cube', 'eightball']
-HELD = DRINKS + TABLE_THINGS + MICROWAVE_THINGS + CONSOLE_THINGS
+# A party's: a cup of punch and a shot
+PUNCH_BAR = ['punch', 'shot']
+# Each new scene's own (out on the bus: its cooler, counter, cart, bar or urn hands them out, client/src/components/Clubhouse.tsx
+# SCENE_HELD). Only drawn here: scripts/make-drinks.py writes the sheet without redrawing the house.
+SCENE_THINGS = ['lemonade', 'icepop', 'sportsdrink', 'soda', 'peanuts', 'apple', 'cider', 'banana', 'cottoncandy', 'corndog',
+                'coconut', 'shavedice', 'watermelon', 'nachos', 'milkshake', 'champagne', 'cocktail', 'whiskey', 'trailmix',
+                'cocoa', 'milk', 'sake', 'tea', 'matcha', 'dango', 'energy', 'candybar', 'protein', 'orange', 'slushie',
+                'cookie', 'icecream', 'fries']
+HELD = DRINKS + TABLE_THINGS + MICROWAVE_THINGS + CONSOLE_THINGS + PUNCH_BAR + SCENE_THINGS
+# Food eaten down as it is held (Clubhouse.tsx pictureOf): how many rows off its top are gone a third of the way through,
+# and two thirds. Those pictures go on the end of the sheet as '<kind>.1' and '<kind>.2'.
+EATEN = dict(cottoncandy=(2, 4), corndog=(2, 4), icepop=(3, 5), icecream=(2, 3), dango=(3, 5), banana=(2, 4), candybar=(1, 2),
+             shavedice=(1, 2), hotdog=(3, 5), pizza=(2, 4), fries=(2, 3), nachos=(1, 2))
+HELD_SHEET = HELD + ['%s.%d' % (k, n + 1) for k in EATEN for n in range(2)]
 
 
 def drinks_sheet():
     """What comes out of the fridge, as it looks in somebody's hand: each in a box 10 dots by 14, standing on the bottom of it, side by side in the
     order of DRINKS. A bottle of beer in amber glass, a mug of coffee (its steam is animated by the stylesheet), a tiki mug with a paper umbrella and a
     straw, a bottle of water, and a red can that is definitely not Coke."""
-    t = Cv(10 * len(HELD), 14)
+    t = Cv(10 * len(HELD_SHEET), 14)
     # (the short ones are lifted off the bottom of the box, `lift` dots, so the fist that holds them does not hide them)
-    lift = dict(cigarette=0, remote=1, chips=2, pizza=2, burger=3, pasta=3, salad=3, taco=3, ramen=2, popcorn=2, yoyo=1, slinky=2, spinner=0, cube=3, eightball=3)
+    lift = dict(cigarette=0, remote=1, chips=2, pizza=2, burger=3, pasta=3, salad=3, taco=3, ramen=2, popcorn=2, yoyo=1, slinky=2, spinner=0, cube=3, eightball=3, shot=3,
+                peanuts=2, apple=3, cider=1, coconut=1, watermelon=2, nachos=3, whiskey=3, trailmix=2, sake=3, tea=2, matcha=2, candybar=1, orange=3, cookie=3, fries=1)
     pics = dict(
+        # ── the scenes' own (SCENE_THINGS). Anything on a stick, a cone or a stem is held by it (no lift: the fist closes
+        # on the stick); what is sipped through a straw has its straw straight up, as it stays upright to drink ──
+        lemonade=(['.....yy.', '.c..yWWy', '.clllyy.', '.cwlllc.', '.cwlllc.', '.cllllc.', '.cllllc.', '.cllllc.', '..cccc..'],      # a glass, a wheel of lemon on the rim
+                  dict(c='#dff0fa', l='#f7e27a', w='#fffbe0', y='#f2cf1a', W='#fff6b0')),
+        icepop=(['...rr...', '..rrrr..', '..rRrr..', '..wwww..', '..wWww..', '..bbbb..', '..bBbb..', '..bbbb..', '...ss...', '...ss...', '...ss...'],   # a rocket pop
+                dict(r='#e8343a', R='#ff8a8a', w='#e8e6de', W='#ffffff', b='#2f62d8', B='#7aa8ff', s='#e2c08a')),
+        sportsdrink=(['...ww...', '..kkkk..', '.bbbbbb.', '.bBbbbb.', '.oooooo.', '.owwooo.', '.oooooo.', '.bBbbbb.', '.bbbbbb.', '..bbbb..'],   # a squeeze bottle, its sports cap up
+                     dict(w='#f4f4f4', k='#2a2a34', b='#2fa8f0', B='#9ae0ff', o='#ff8a1e')),
+        soda=(['....s...', '....S...', '....s...', '.llllll.', '.rrrrrr.', '.rwwwwr.', '.rrrrrr.', '..rRrr..', '..rrrr..'],         # a fountain cup: lid and a striped straw
+              dict(s='#ffffff', S='#e8343a', l='#e8eaf0', r='#d8342c', R='#f0786e', w='#fbf9f2')),
+        peanuts=(['.p.pPp..', 'pPpppPp.', 'wwwwwww.', 'wrwrwrw.', 'wwwwwww.', 'wwwwwww.', '.wwwww..'],                          # a paper bag of peanuts in their shells
+                 dict(p='#d8b070', P='#a07840', w='#f4ecd8', r='#d8342c')),
+        apple=(['...kg...', '.rrkrr..', 'rWrrrrr.', 'rWrrrrr.', 'rrrrrrr.', 'rrrrrrR.', '.rrrrR..', '..r.r...'],
+               dict(r='#d8342c', W='#ff9a8a', R='#9a1e1e', k='#5a3a20', g='#59b84a')),
+        cider=(['.aaaaa..', '.bbbbb..', '.wHwwwkk', '.wHwww.k', '.wHwww.k', '.wHwwwkk', '.bbbbb..', '.wwwww..'],               # hot, in a wooden tankard with iron bands (steam: the stylesheet)
+               dict(a='#d88a2a', b='#8a8e98', w='#9a6234', H='#c48a52', k='#6a4020')),
+        banana=(['...ww...', '...wW...', '...ww...', '..ywwy..', '.yywwyy.', 'yy.yy.yy', 'y..yy..y', '..yYyy..', '..yYyy..', '...yy...', '...kk...'],   # half peeled, the peel hanging
+                dict(w='#fbf2c8', W='#e8dca0', y='#f6d43a', Y='#c8a018', k='#4a3a20')),
+        cottoncandy=(['..pppp..', '.ppPppp.', 'pPpppppp', 'ppppPppp', 'pppppPp.', '.pPpppp.', '..pppp..', '...ss...', '...ss...', '...ss...', '...ss...'],
+                     dict(p='#ff9ad0', P='#ffd0ea', s='#f4f1e9')),
+        corndog=(['...bb...', '..bbbb..', '..bBbb..', '..bByb..', '..bbyb..', '..bByb..', '..bbbb..', '...bb...', '...ss...', '...ss...', '...ss...'],   # mustard down it
+                 dict(b='#d08a3a', B='#f0b868', y='#f2d020', s='#e2c08a')),
+        coconut=(['.....p..', '....ppp.', '..s..k..', '..s..k..', '.wwwwww.', 'bbbbbbbb', 'bBbbbbbb', 'bBbbbbbb', 'bbbbbbbb', '.bbbbbb.'],   # its top off: a straw, a paper umbrella
+                 dict(p='#ff6fa8', k='#3a2a1a', s='#59d98a', w='#f8f4e8', b='#7a4a26', B='#a8703c')),
+        shavedice=(['..ryyb..', '.rryybb.', '.rryybb.', '.cccccc.', '.cCcCcc.', '..cccc..', '..cCcc..', '...cc...'],          # a snow cone: three syrups on the ice, a paper cone
+                   dict(r='#ff4a6a', y='#ffe04a', b='#3ab0ff', c='#f4f1e9', C='#7ab8e8')),
+        watermelon=(['...rr...', '..rrrr..', '..rkrr..', '.rrrrkr.', '.rkrrrr.', 'rrrrrrkr', 'wwwwwwww', 'gggggggg'],
+                    dict(r='#ff4a5a', k='#2a1a1a', w='#e8f8d0', g='#3a9a3a')),
+        nachos=(['.y..y.y.', '.yy.yyy.', 'yyoyyoyy', 'oyyoyyoy', 'tttttttt', '.tttttt.'],                                    # chips and cheese in a tray
+                dict(y='#f6c84a', o='#ff9a1a', t='#e8e4d8')),
+        milkshake=(['.....s..', '...r.s..', '..wwwsw.', '.wwwwwww', '.cpppppc', '.cpPpppc', '..cpppc.', '..cpppc.', '...cpc..', '...ccc..', '..ccccc.'],   # cream, a cherry and a straw
+                   dict(s='#e8343a', r='#d8142c', w='#fbf9f2', c='#dff0fa', p='#ff9ac0', P='#ffd0e0')),
+        champagne=(['...cc...', '...gc...', '...gg...', '...bg...', '...gg...', '...gb...', '....c...', '....c...', '...ccc..'],   # a flute, held by its stem
+                   dict(c='#e8f4ff', g='#f2d86a', b='#fff8d0')),
+        cocktail=(['.....r..', 'cllllllc', '.cllllc.', '..cllc..', '...cc...', '...cc...', '...cc...', '..cccc..'],          # in a martini glass, a cherry on a pick
+                  dict(l='#e84a6a', c='#e8f4ff', r='#c8102c')),
+        whiskey=(['.c....c.', '.cwwaac.', '.cwwaac.', '.caaaac.', '.caaaac.', '.cccccc.'],                                   # on the rocks
+                 dict(w='#f2fbff', a='#c87a2a', c='#dff0fa')),
+        trailmix=(['.kkkkkk.', '.cnrmnc.', '.cnbnyc.', '.crnnrc.', '.cmnbnc.', '.cnyrnc.', '.cccccc.'],                       # a zip bag: nuts, raisins, sweets
+                  dict(k='#2a2a34', c='#e8eef4', n='#c89050', r='#7a2a3a', m='#e8343a', b='#2f62d8', y='#f2c230')),
+        cocoa=(['..m..m..', '.rmbbmr.', '.rrrrrrk', '.rWrrrrk', '.rrrrrk.', '..rrrr..'],                                    # marshmallows on it (steam: the stylesheet)
+               dict(m='#fbf6ee', b='#6a3a22', r='#c8342c', W='#ec6a5e', k='#8a2a20')),
+        milk=(['..pppp..', '..cccc..', '..cllc..', '.cllllc.', '.cwlllc.', '.cwlllc.', '.cllllc.', '.cllllc.', '..cccc..'],   # coffee milk in a glass bottle, a paper cap
+              dict(p='#f4f1e9', c='#e8f4ff', l='#d8b08a', w='#f4e4d0')),
+        sake=(['.cccccc.', '.cbssbc.', '.cccccc.', '..cccc..', '..cccc..'],                                                  # a little cup, the blue rings in it
+              dict(c='#f4f1e9', b='#2f55b0', s='#dfeaf2')),
+        tea=(['.cccccc.', '.cttttcK', '.cbcbcbK', '..cccc..', 'ssssssss'],                                                   # a china cup on its saucer (steam: the stylesheet)
+             dict(c='#f8f6f0', t='#b8642a', b='#5a8ad8', K='#c9c2b4', s='#e8e4dc')),
+        matcha=(['.bbbbbb.', 'bgGgggGb', 'bbbbbbbb', 'bBbbbbbb', '.bbbbbb.', '..dddd..'],                                     # a dark tea bowl, whisked green (steam: the stylesheet)
+                dict(b='#4a3a32', B='#7a6a5a', g='#7ab83a', G='#b8e07a', d='#8a6a4a')),
+        dango=(['....k...', '...ppp..', '...pPp..', '...www..', '...wWw..', '...ggg..', '...gGg..', '....k...', '....k...', '....k...', '....k...'],   # three on a skewer
+               dict(p='#ffa8c8', P='#ffd8e8', w='#f8f4e8', W='#ffffff', g='#8ac85a', G='#b8e890', k='#d8b880')),
+        energy=(['..ssss..', '..kkkk..', '..kgkk..', '..kgkg..', '..kggk..', '..kgkk..', '..kkkk..', '..kkkk..', '..kkkk..', '..ssss..'],   # a tall black can, a green claw mark
+                dict(s='#c9ced9', k='#1e2026', g='#6af03a')),
+        candybar=(['...bbb..', '...bBb..', '..rrrrr.', '..rwwrr.', '..rrrwr.', '..ryyyr.', '..rrrrr.', '..rrrrr.'],          # its wrapper torn back
+                  dict(b='#5a3420', B='#8a5a3a', r='#d8342c', w='#fbf9f2', y='#f2c230')),
+        protein=(['...kk...', '..kkkk..', '.kkkkkk.', '.cvvvvc.', '.cvVvvc.', '.cvVvvc.', '.cvvvvc.', '.cvvvvc.', '.cvvvvc.', '..cccc..'],   # a shaker, chocolate
+                 dict(k='#2a2a34', c='#dfe6ee', v='#a87a52', V='#c89a72')),
+        orange=(['oyoooyoo', 'roooyoor', 'rroyooRr', '.rrrrRr.', '..rrrr..'],                                               # a wedge, rind down
+                dict(o='#ffa830', y='#ffe0a0', r='#e87810', R='#b85a08')),
+        # the slushie: a clear domed lid with the straw through it, the slush in layers (the gas station's machine pours them
+        # in colours of your own, laid over this by the stylesheet: .actor[data-drink="slushie"] .drink::after)
+        slushie=(['....s...', '....s...', '..ddsd..', '.dDdsdd.', '.LLLLLL.', '.bbbbbb.', '.bbbbbb.', '..rrrr..', '..rrrr..', '..rrrr..'],
+                 dict(s='#f2c230', d='#5aa0f0', D='#cfe6ff', L='#f4f6f9', b='#2a7cf0', r='#e0263c')),
+        fries=(['..y..y..', '.yy.yyy.', '.yyyYyy.', '.rRrrRr.', '.rrrrrr.', '.rryyrr.', '.rryyrr.', '..rrrr..'],         # the go-kart shack's, in a red carton
+               dict(y='#f6d24a', Y='#d8a020', r='#d8282c', R='#f05a4a')),
+        cookie=(['..bbbb..', '.bkbbBb.', 'bbbbkbbb', 'bBbbbbkb', 'bbkbbbbb', '.bbbkbb.', '..bbbb..'],
+                dict(b='#d8a058', B='#f0c888', k='#4a2a18')),
+        icecream=(['...pp...', '..pPpp..', '.pPpppp.', '.pppppp.', '.cccccc.', '.cCcCcc.', '..cCcc..', '..cccc..', '...cC...', '...cc...'],   # a scoop of strawberry on a cone
+                  dict(p='#ff9ac0', P='#ffd0e0', c='#e0a858', C='#b87a38')),
         # the coffee table
         book=(['.kwwwww.', '.krrrrr.', '.krrrrr.', '.kryyrr.', '.krrrrr.', '.krrrrr.', '.krrrrr.', '.krrrrr.', '.kkkkkk.'],     # a hardback: red, a gold title, pages along the top
               dict(k='#5a1a1a', r='#b8322c', y='#f2c24b', w='#f4f1e9')),
@@ -1463,6 +1487,11 @@ def drinks_sheet():
               dict(r='#e5484d', y='#f2c230', g='#3fbf63', b='#3b82f6', w='#f4f1e9', o='#ff8f2e')),
         eightball=(['..kkkk..', '.kkkkkk.', 'kkwwkkkk', 'kkwkkkkk', 'kkwwkkkk', '.kkkkkk.', '..kkkk..'],
                    dict(k='#1d1b22', w='#f4f1e9')),
+        # a cup of lavender punch, and a shot (magenta under yellow)
+        punch=(['.....p..', '....p...', '.cccpcc.', '.cllllc.', '.cllllc.', '.cllllc.', '..cllc..', '..cccc..'],
+               dict(p='#ff6fc8', c='#e8f4ff', l='#b48ae6')),
+        shot=(['.cccc...', '.cyyc...', '.cmmc...', '.cmmc...', '..cc....'],
+              dict(c='#e8f4ff', y='#ffd84a', m='#ff2bd6')),
 
         beer=(['...cc...', '...aa...', '...aa...', '...aa...', '..ahad..', '..ahad..', '..llll..', '..lrll..', '..ahad..', '..ahad..', '..aadd..'],      # a long-neck, in amber glass
               dict(c='#d9b24a', a='#b5651d', d='#7a3e12', h='#f0b060', l='#f1e7c8', r='#c0392b')),
@@ -1477,11 +1506,19 @@ def drinks_sheet():
         coke=(['........', '..ssss..', '.rrrrrr.', '.rrrrrr.', '.rwwrrr.', '.rrwwrr.', '.rrrwwr.', '.rrrrrr.', '.rrrrrr.', '..ssss..'],
               dict(r='#d8342c', w='#fbf9f2', s='#c9ced9')),
     )
-    for k, name in enumerate(HELD):
-        lines, colours = pics[name]
+    for k, name in enumerate(HELD_SHEET):
+        kind, _, part = name.partition('.')
+        lines, colours = pics[kind]
         while lines and not lines[-1].strip('.'):              # each stands on the bottom of its box, whatever its height
             lines = lines[:-1]
-        stamp(t, 1 + 10 * k, 13 - len(lines) - lift.get(name, 0), lines, {ch: rgb(c) for ch, c in colours.items()})
+        if part:                                               # (eaten down: its top rows gone, the rest where it was)
+            lines = lines[EATEN[kind][int(part) - 1]:]
+            top = lines[0]
+            solid = [i for i, ch in enumerate(top) if ch != '.']
+            if len(solid) >= 4:                                # (the bitten edge rounded off, and a bite out of it)
+                cut = {solid[0], solid[-1], solid[len(solid) // 2]}
+                lines = [''.join('.' if i in cut else ch for i, ch in enumerate(top))] + lines[1:]
+        stamp(t, 1 + 10 * k, 13 - len(lines) - lift.get(kind, 0), lines, {ch: rgb(c) for ch, c in colours.items()})
     return outline(t.a)
 
 
@@ -2015,7 +2052,7 @@ def neon_sign():
 
 
 def ficus(px, py):
-    """A weeping fig in a big round pot, beside the stairs down, just behind the football goal: a thin trunk, and a loose head of small
+    """A weeping fig in a big round pot, beside the stairs down: a thin trunk, and a loose head of small
     leaves with gaps of air in it. (px, py) is the middle of the pot's foot."""
     pot = Mat('#e9e2cf', hi='#fffaf0', lo='#b3a88c')
     leaf = [rgb('#2f6b3a'), rgb('#3f8a47'), rgb('#57a555'), rgb('#234f2c')]
@@ -3300,7 +3337,7 @@ def decor():
     L['door'] = dict(x=270, y=324)
 
     plant(141, 323, ((-4, 15, -3), (-1, 22, 0), (2, 18, 3), (0, 12, -1)))
-    ficus(62, 186)                                                      # beside the stairwell, just behind the goal (its pot behind the net)
+    ficus(62, 186)                                                      # beside the stairwell
     big_leafy(366, 226)                                                 # to the left of the sofa
 
     # places to stand when away from the keyboard
@@ -3416,7 +3453,6 @@ def main():
     bean_bags()
     arcade()
     stairs()
-    goal()
     snack()
     cat_tree()              # (after snack, which lists the pets' other places)
     neon = neon_sign()
@@ -3436,18 +3472,20 @@ def main():
     pub = os.path.join(root, 'client', 'public', 'clubhouse')
     os.makedirs(pub, exist_ok=True)
     big(base.a).save(os.path.join(pub, 'base.png'))
-    big(sheet).save(os.path.join(pub, 'over.png'))
+    # (the pieces' sheet goes in client/src, where the build gives it a new name each time it changes: at a fixed
+    # address Cloudflare keeps a picture four hours, and an old sheet under a new layout draws the furniture scrambled)
+    big(sheet).save(os.path.join(root, 'client', 'src', 'clubhouse-over.png'))
     big(np.hstack(bed_tiles)).save(os.path.join(pub, 'beds.png'))          # each desk as a bed, side by side in desk order
-    big(drinks_sheet()).save(os.path.join(pub, 'drinks.png'))
+    # (in client/src, as clubhouse-over.png is: the build renames it each time it changes, so no phone keeps an old sheet
+    # four hours under a page that counts more pictures on it)
+    big(drinks_sheet()).save(os.path.join(root, 'client', 'src', 'clubhouse-drinks.png'))
     big(neon).save(os.path.join(pub, 'neon.png'))
-    ball = ball_sheet()
-    big(ball).save(os.path.join(pub, 'ball.png'))
     big(wad_sheet()).save(os.path.join(pub, 'wad.png'))
-    # What the ball bounces off: every piece of furniture and wall (the same rectangles the walking grid is made
+    # What a paper ball bounces off (client/src/toss.ts): every piece of furniture and wall (the same rectangles the walking grid is made
     # from, without the half a body of padding), and the edges of the floor.
     L['blocks'] = [list(b) for b in blocked]
     L['floor'] = [10, WALL + 4, 517, FLOOR_END - 1]
-    L['drinks'] = HELD
+    L['drinks'] = HELD_SHEET
     L['held'] = dict(fridge=DRINKS, coffee=TABLE_THINGS, microwave=MICROWAVE_THINGS, console=CONSOLE_THINGS)
     sky, ground, clouds = window_frames()
     big(sky).save(os.path.join(pub, 'sky.png'))
@@ -3509,7 +3547,6 @@ def main():
         else:
             img.alpha_composite(Image.fromarray(mock_desk(d['dx'], d['dy'], d['cy']), 'RGBA'))
     things = [(e['z'], crop, e) for crop, e in occluders]
-    things.append((L['ball']['y'], ball[:, :11].copy(), dict(x=L['ball']['x'] - 5, y=L['ball']['y'] - 9)))      # the ball, where it starts
     for z, crop, e in sorted(things, key=lambda t: t[0]):
         img.alpha_composite(Image.fromarray(crop, 'RGBA'), (e['x'], e['y']))
     grid_img = img.copy()                                    # the same picture with the no-go cells marked

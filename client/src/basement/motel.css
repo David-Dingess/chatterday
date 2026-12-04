@@ -1,0 +1,105 @@
+/* The motel pool (client/src/basement/motel.tsx): the sky, the neon, the night, the pool's light. */
+.motel-sky, .motel-stars, .motel-moon, .motel-car, .motel-shimmer, .motel-ring, .motel-ripple, .motel-tumble,
+.motel-cube, .motel-rumble, .motel-twitch, .motel-dusk, .motel-glow, .motel-window, .motel-poolglow, .motel-poolwash, .motel-wash, .motel-neon, .motel-bulb,
+.motel-officeneon, .motel-zapper, .motel-note, .motel-say, .motel-hot { position: absolute; display: block; }
+.motel-sky, .motel-stars, .motel-moon, .motel-car, .motel-shimmer, .motel-ring, .motel-ripple, .motel-tumble,
+.motel-cube, .motel-rumble, .motel-twitch, .motel-dusk, .motel-glow, .motel-window, .motel-poolglow, .motel-poolwash, .motel-wash, .motel-neon, .motel-bulb,
+.motel-officeneon, .motel-zapper, .motel-note, .motel-say { pointer-events: none; }
+.motel-hot { cursor: pointer; }
+
+/* the sky by the hour (only where the picture's sky is), the stars, the moon */
+.motel-sky, .motel-stars { mask: url(/basement/motel/skymask.png) 0 0 / 100% 100% no-repeat; -webkit-mask: url(/basement/motel/skymask.png) 0 0 / 100% 100% no-repeat; }
+.motel-sky { transition: background 20s linear; }
+.motel-stars { transition: opacity 6s linear; }
+.motel-stars::before, .motel-stars::after { content: ''; position: absolute; left: 0; top: 0; width: 1px; height: 1px; background: transparent; }
+.motel-stars::before {
+  box-shadow: 12px 8px #fff, 40px 22px #cfd8ff, 66px 4px #fff, 88px 30px #ffe8c0, 120px 12px #fff, 150px 26px #cfd8ff, 176px 6px #fff, 214px 18px #fff,
+    256px 9px #ffe8c0, 282px 28px #fff, 310px 14px #cfd8ff, 344px 5px #fff, 372px 24px #fff, 398px 10px #ffe8c0, 426px 30px #fff, 470px 16px #cfd8ff,
+    494px 4px #fff, 516px 22px #fff, 30px 34px #cfd8ff, 102px 36px #fff, 230px 33px #fff, 330px 35px #ffe8c0, 410px 34px #fff, 500px 36px #cfd8ff;
+  animation: motel-twinkle 5s steps(2) infinite;
+}
+.motel-stars::after {
+  box-shadow: 24px 16px #fff, 54px 30px #fff, 78px 14px #cfd8ff, 136px 4px #fff, 162px 32px #fff, 196px 10px #ffe8c0, 240px 24px #fff, 268px 2px #cfd8ff,
+    300px 30px #fff, 326px 20px #fff, 360px 32px #fff, 388px 2px #cfd8ff, 450px 6px #fff, 482px 30px #ffe8c0, 508px 12px #fff, 6px 20px #fff, 94px 2px #fff;
+  animation: motel-twinkle 7s steps(2) infinite reverse;
+}
+@keyframes motel-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.motel-moon { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffbea 0 30%, #f0e8cc 31% 60%, #d8ceb0 61%);
+  box-shadow: 0 0 6px 2px rgba(255, 246, 210, 0.45), inset -2px -1px 0 rgba(120, 110, 90, 0.35); transition: opacity 6s linear; }
+.motel-car { left: 0; width: 2px; height: 1px; background: #fff6d0; box-shadow: 0 0 2px 1px rgba(255, 240, 190, 0.8); animation: motel-drive 26s linear infinite; }
+.motel-car.back { background: #ff4a3a; box-shadow: 0 0 2px 1px rgba(255, 60, 40, 0.8); animation-direction: reverse; }
+@keyframes motel-drive { from { transform: translateX(-10px); } to { transform: translateX(540px); } }
+
+/* the pool: light netted across it, drifting (only on the water) */
+.motel-shimmer { mask: url(/basement/motel/poolmask.png) 0 0 / 100% 100% no-repeat; -webkit-mask: url(/basement/motel/poolmask.png) 0 0 / 100% 100% no-repeat;
+  background: url(/basement/motel/caustic.png) 0 0 / 64px 40px repeat, url(/basement/motel/caustic.png) 0 0 / 64px 40px repeat;
+  image-rendering: pixelated; opacity: 0.45; mix-blend-mode: screen; animation: motel-caustic 14s linear infinite; }
+@keyframes motel-caustic { from { background-position: 0 0, 32px 13px; } to { background-position: 64px 40px, -32px 53px; } }
+.motel-poolglow { mask: url(/basement/motel/poolmask.png) 0 0 / 100% 100% no-repeat; -webkit-mask: url(/basement/motel/poolmask.png) 0 0 / 100% 100% no-repeat;
+  background:
+    radial-gradient(60px 26px at 200px 176px, rgba(160, 250, 255, 0.6), transparent),
+    radial-gradient(60px 26px at 316px 176px, rgba(160, 250, 255, 0.6), transparent),
+    url(/basement/motel/caustic.png) 0 0 / 64px 40px repeat,
+    linear-gradient(rgba(30, 170, 210, 0.32), rgba(20, 120, 180, 0.22));
+  image-rendering: pixelated; mix-blend-mode: screen; transition: opacity 3s linear; animation: motel-glowcaustic 11s linear infinite; }
+@keyframes motel-glowcaustic { from { background-position: 0 0, 0 0, 0 0, 0 0; } to { background-position: 0 0, 0 0, 64px 40px, 0 0; } }
+.motel-poolwash { border-radius: 50%; mix-blend-mode: screen; transition: opacity 3s linear;
+  background: radial-gradient(closest-side, rgba(70, 210, 240, 0.4), rgba(60, 180, 230, 0.16) 55%, transparent);
+  animation: motel-wash 3.4s ease-in-out infinite alternate; }
+@keyframes motel-wash { from { transform: scale(0.97) translate(-2px, 1px); filter: brightness(0.9); } to { transform: scale(1.03) translate(2px, -1px); filter: brightness(1.15); } }
+
+.motel-ring { background-image: url(/basement/motel/rings.png); background-repeat: no-repeat; image-rendering: pixelated; }
+.motel-ripple { width: 20px; height: 7px; border-radius: 50%; border: 1px solid rgba(230, 255, 255, 0.85); box-sizing: border-box; animation: motel-ripple 2s ease-out infinite; }
+.motel-ripple.slow { width: 28px; height: 9px; animation-duration: 3.4s; border-color: rgba(230, 255, 255, 0.6); }
+@keyframes motel-ripple { from { transform: scale(0.55); opacity: 0.9; } to { transform: scale(1.45); opacity: 0; } }
+.motel-tumble { width: 18px; height: 16px; background: url(/basement/motel/tumble.png) 0 0 / 72px 16px no-repeat; image-rendering: pixelated; }
+
+/* the ice, the curtain twitching */
+.motel-cube { width: 2px; height: 2px; background: #f4fcff; box-shadow: 0 0 0 0.4px #8ab8d0; opacity: 0; animation: motel-cube 0.7s cubic-bezier(0.5, 0, 1, 1) forwards; }
+@keyframes motel-cube { 0% { opacity: 1; transform: translateY(0); } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(8px); } }
+.motel-rumble { animation: motel-rumble 0.09s steps(2) 7; outline: 0.6px solid rgba(255, 255, 255, 0.25); }
+@keyframes motel-rumble { from { transform: translateX(-0.5px); } to { transform: translateX(0.5px); } }
+.motel-twitch { width: 6px; height: 9px; background: #1a1418; border-radius: 1px; animation: motel-twitch 2.2s ease-in-out forwards; }
+.motel-twitch::before, .motel-twitch::after { content: ''; position: absolute; top: 3px; width: 1px; height: 1px; background: #fff; }
+.motel-twitch::before { left: 1.5px; }
+.motel-twitch::after { left: 3.5px; }
+@keyframes motel-twitch { 0% { opacity: 0; transform: scaleX(0.2); } 15%, 75% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(0.2); } }
+
+/* the night: deep violet over the land, holes round the lamps */
+.motel-dusk { background: rgb(14, 10, 34); transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.motel-glow { mix-blend-mode: screen; background: radial-gradient(closest-side, color-mix(in srgb, var(--c, #ffd890) 50%, transparent), color-mix(in srgb, var(--c, #ffd890) 14%, transparent) 55%, transparent);
+  animation: motel-glowbreathe 2.8s ease-in-out infinite alternate; }
+@keyframes motel-glowbreathe { from { filter: brightness(1); } to { filter: brightness(0.88); } }
+.motel-window { background: rgba(255, 200, 120, 0.6); mix-blend-mode: screen; box-shadow: 0 0 5px 2px rgba(255, 180, 100, 0.4); }
+
+/* the sign */
+.motel-neon { background-repeat: no-repeat; background-size: 100% 100%; image-rendering: pixelated; transition: opacity 3s linear; }
+.motel-neon.name { background-image: url(/basement/motel/neon_name.png); }
+.motel-neon.motel { background-image: url(/basement/motel/neon_motel.png); }
+.motel-neon.no { background-image: url(/basement/motel/neon_no.png); }
+.motel-neon.vacancy { background-image: url(/basement/motel/neon_vacancy.png); }
+.motel-neon.on.name { filter: drop-shadow(0 0 1.5px #ff4a9a) drop-shadow(0 0 3px rgba(255, 74, 154, 0.7)); }
+.motel-neon.on.motel { filter: drop-shadow(0 0 1.5px #3af0e0) drop-shadow(0 0 3px rgba(58, 240, 224, 0.6)); animation: motel-buzz 7.3s steps(1) infinite; }
+.motel-neon.on.no, .motel-neon.on.vacancy { filter: drop-shadow(0 0 1.5px #ff3a2a) drop-shadow(0 0 3px rgba(255, 58, 42, 0.7)); }
+.motel-neon.on.no { animation: motel-buzz 11.1s steps(1) infinite; }
+.motel-neon.flick { animation: motel-flick 0.9s steps(1) 1; }
+@keyframes motel-buzz { 0%, 90% { opacity: inherit; } 91% { opacity: 0.25; } 92% { opacity: 1; } 94% { opacity: 0.35; } 95%, 100% { opacity: 1; } }
+@keyframes motel-flick { 0% { opacity: 0; } 15% { opacity: 1; } 25% { opacity: 0.2; } 40% { opacity: 1; } 55% { opacity: 0.4; } 70%, 100% { opacity: 1; } }
+.motel-bulb { width: 3px; height: 3px; border-radius: 50%; background: #fff6c8; box-shadow: 0 0 2px 1px rgba(255, 220, 120, 0.85); }
+.motel-wash { border-radius: 50%; mix-blend-mode: screen; transition: opacity 3s linear;
+  background: radial-gradient(closest-side, rgba(255, 80, 150, 0.34), rgba(255, 70, 120, 0.12) 60%, transparent); animation: motel-washflick 7.3s steps(1) infinite; }
+.motel-wash.vac { background: radial-gradient(closest-side, rgba(255, 90, 140, 0.3), rgba(80, 240, 220, 0.1) 60%, transparent); }
+@keyframes motel-washflick { 0%, 90% { filter: brightness(1); } 91% { filter: brightness(0.7); } 92%, 100% { filter: brightness(1); } }
+.motel-officeneon { border-radius: 1px; mix-blend-mode: screen; background: rgba(255, 150, 190, 0.45); box-shadow: 0 0 4px 2px rgba(255, 120, 170, 0.6); }
+.motel-zapper { border-radius: 2px; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(140, 200, 255, 0.95), rgba(90, 150, 255, 0.4) 60%, transparent);
+  box-shadow: 0 0 6px 3px rgba(110, 170, 255, 0.45); transition: opacity 1s linear; }
+.motel-zapper.zap { background: radial-gradient(closest-side, #ffffff, rgba(180, 220, 255, 0.8) 55%, transparent); box-shadow: 0 0 10px 6px rgba(200, 230, 255, 0.8); }
+
+.motel-note { font-size: 7px; color: #fff8d8; text-shadow: 0 0 2px #2a1a3a; animation: motel-note 2.7s linear infinite; }
+@keyframes motel-note { from { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } to { transform: translate(6px, -22px); opacity: 0; } }
+
+.motel-say { transform: translateX(-50%); font-size: 6px; font-weight: 800; line-height: 1; white-space: nowrap; padding: 1px 2px; border-radius: 1px;
+  background: #fff8ee; color: #8a2a4a; border: 0.5px solid #c8587a; animation: motel-say 2.5s linear forwards; }
+.motel-say.ding { font-family: VT323, monospace; font-size: 8px; font-weight: 400; color: #a8803a; border-color: #a8803a; animation-duration: 1.3s; }
+.motel-say.knock { font-family: VT323, monospace; font-size: 7px; font-weight: 400; color: #4a3a2a; border-color: #8a7a5a; animation-duration: 2.2s; }
+@keyframes motel-say { 0% { transform: translate(-50%, 2px); opacity: 0; } 10% { transform: translate(-50%, 0); opacity: 1; } 80% { opacity: 1; } to { opacity: 0; } }

@@ -4,10 +4,15 @@ import { applyTheme } from './theme';
 import { native } from './native';
 import { setHouseZone } from './clock';
 import { CLUB } from './clubhouse.gen';
+import { PLACES } from './places';
 import type { Attachment, Channel, GameKind, GameTable, Me, Message, Music, Presence, ServerSettings, Sound, User, Weather } from './types';
 
 export type Prefs = {
   micId: string; outId: string; echo: boolean; noise: boolean; agc: boolean;
+  /** The camera picked in Settings ('' for the system's own choice). A phone picks by front and back instead. */
+  camId: string;
+  /** The Screens view shows every screen and camera at once, in a grid (false: one large, the rest in a strip under it). */
+  stageGrid: boolean;
   ptt: boolean; pttKey: string;
   /** The soundboard slider, 0 to 1. It is a position, not a loudness: see soundGain. */
   soundVol: number; userVol: Record<string, number>; mediaVol: Record<string, number>;
@@ -60,7 +65,7 @@ export type Prefs = {
   v: number;
 };
 const DEFAULT_PREFS: Prefs = {
-  micId: '', outId: '', echo: true, noise: true, agc: true, ptt: false, pttKey: 'Backquote',
+  micId: '', outId: '', camId: '', stageGrid: true, echo: true, noise: true, agc: true, ptt: false, pttKey: 'Backquote',
   soundVol: 0.65, userVol: {}, mediaVol: {}, favSounds: {}, shareQuality: '1080p30', shareAppSound: true,
   shareActivity: true, shareDetail: true, awayAfter: 5, notify: 'all', chimes: true, hotkeys: {}, lastRead: {}, dockOpen: false, dockH: 80, playerOpen: true, leftW: 310, chatW: 440,
   roomOpen: true, levelVoices: true, lockMute: true, mutedNudge: true, autoDevice: true, textSize: 1, gate: false, showVideo: false, soloW: 0, playerVol: 0.73, duck: true, gameAlerts: true, v: 5,
@@ -92,17 +97,23 @@ function loadPrefs(): Prefs {
 
 /** What the middle of the window shows: the room, shared screens, the Player's video large (theatre), the whiteboard,
  *  or the game table. */
-export type View = { kind: 'hangout' } | { kind: 'stage' } | { kind: 'theatre' } | { kind: 'board' } | { kind: 'games' } | { kind: 'arcade' };
+export type View = { kind: 'hangout' } | { kind: 'stage' } | { kind: 'theatre' } | { kind: 'board' } | { kind: 'games' } | { kind: 'arcade' } | { kind: 'browser' };
 /** The football in the clubhouse: where it lies (or, while it rolls, where it will stop); and the roll itself, a point
  *  every `ms` from `t0` (by performance.now()), which the room plays back and then forgets. */
 /** A wad of paper thrown at the bin: who threw it, where it is every `ms` ([x, y, height]), whether it went in, how many
  *  times it came off the rim, how many that person has now got in running, and how far away they stood. */
+/** The Nerf guns (client/src/nerf.tsx, server/nerf.ts): who holds which style, and in a war (two or more armed) their
+ *  hearts, and until when anybody knocked out sits it out. */
+export type Nerf = { guns: Record<string, number>; hearts: Record<string, number>; out: Record<string, number>; war: boolean };
+/** A dart: from the hand to where it stopped (and who it hit), then its little bounce. */
+export type NerfShot = { from: string; floor: string; fx: number; fy: number; x0: number; y0: number; x1: number; y1: number; ms: number; hit: string; bx: number; by: number; ko: boolean };
 export type Toss = { from: string; path: number[][]; ms: number; made: boolean; rims: number; streak: number; far: number };
-export type Ball = { x: number; y: number; path: number[][] | null; ms: number; t0: number; goal?: number; by?: string };      // (goal: the step of the roll at which it went in the goal; by: who kicked it)
 export type VoiceState = {
   channelId: number | null; connecting: boolean; muted: boolean; deafened: boolean; sharing: boolean;
   micError: string; error: string;
   speaking: Record<string, boolean>; screens: string[]; rev: number;
+  /** My camera is on; whose cameras are on in my call (mine included); and whether my own picture is shown to me as a mirror would. */
+  camera: boolean; cams: string[]; camMirror?: boolean;
   /** The browser will not play the call's sound until the page is touched once more (a phone, mostly): see startAudio. */
   audioBlocked?: boolean;
   /** True while the noise gate is holding my microphone shut. */
@@ -139,10 +150,13 @@ type State = {
   weather: Weather | null;
   asking: { title: string; value: string; clear?: boolean; resolve: (v: string | null) => void } | null;
   /** The game table as the server last described it to me (null until it has), and its last "no, because" line. */
+  /** Every game's own table, as the server last sent it (any of them can be going at once); the one in front of me in
+   *  Games, if any (`tableKind`), which is what `table` is. */
+  tables: Partial<Record<GameKind, GameTable>>; tableKind: GameKind | null;
   table: GameTable | null; tableNote: string;
-  ball: Ball | null;
   /** How many wads of paper each person has got into the bin, ever. */
   toss: Record<string, number>;
+  nerf: Nerf;
   /** The arcade machine's best scores, by game: the top few people at each. */
   arcade: Record<string, { userId: string; score: number }[]>;
   /** Each basement fit-out's game as it stands (what its server module's hello() said, then whatever it sends as `state`). */
@@ -157,8 +171,8 @@ export const useStore = create<State>()(() => ({
   settings: { serverName: 'Chatterday', publicUrl: '', voice: false, gifKey: '', appVersion: '', tz: '', town: '', unit: 'F', photo: null, wall: {} }, previews: {},
   messages: {}, more: {}, loaded: {}, historic: {}, typing: {}, unread: {}, counts: {},
   view: { kind: 'hangout' }, chat: null, thread: null, threads: {}, settingsOpen: null, picker: false,
-  voice: { channelId: null, connecting: false, muted: false, deafened: false, sharing: false, micError: '', error: '', speaking: {}, screens: [], rev: 0, gated: false, talkingMuted: false },
-  prefs: loadPrefs(), toast: '', asking: null, music: { current: null, queue: [], now: 0, skew: 0 }, ducked: false, weather: null, dms: [], notice: null, table: null, tableNote: '', fits: {}, ball: null, arcade: {}, toss: {}, disco: false,
+  voice: { channelId: null, connecting: false, muted: false, deafened: false, sharing: false, micError: '', error: '', speaking: {}, screens: [], rev: 0, camera: false, cams: [], gated: false, talkingMuted: false },
+  prefs: loadPrefs(), toast: '', asking: null, music: { current: null, queue: [], now: 0, skew: 0 }, ducked: false, weather: null, dms: [], notice: null, tables: {}, tableKind: null, table: null, tableNote: '', fits: {}, arcade: {}, toss: {}, nerf: { guns: {}, hearts: {}, out: {}, war: false }, disco: false,
 }));
 const S = useStore.getState;
 const set = useStore.setState;
@@ -189,7 +203,7 @@ export function setPrefs(p: Partial<Prefs>) {
 // ───────── settings that follow you ─────────
 // Most settings are also kept on the server, so another PC (or a reinstall) starts the way you left things; whichever
 // side changed last wins. Which microphone and speakers, the panel widths and the text size belong to one PC and stay on it.
-const LOCAL_ONLY = new Set(['micId', 'outId', 'leftW', 'chatW', 'soloW', 'roomOpen', 'dockOpen', 'dockH', 'playerOpen', 'textSize', 'v']);
+const LOCAL_ONLY = new Set(['micId', 'outId', 'camId', 'stageGrid', 'leftW', 'chatW', 'soloW', 'roomOpen', 'dockOpen', 'dockH', 'playerOpen', 'textSize', 'v']);
 const roaming = (p: object) => Object.fromEntries(Object.entries(sane(p)).filter(([k]) => !LOCAL_ONLY.has(k) && k in DEFAULT_PREFS));
 const prefsAt = () => Number(kept('cd_prefs_at')) || 0;
 let prefsTimer = 0;
@@ -257,6 +271,8 @@ const theatreWasOpen = () => { try { return sessionStorage.getItem(THEATRE_KEY) 
 // (from the moment the server says it is restarting, the note stays as it was: leaving the voice chat on the way out
 // closes the Theatre, and that is not the person closing it, so it opens again once the page is back)
 let goingDown = false;
+/** The server has said it is restarting: when it is back, this page loads itself again (see 'ready'). */
+let restarted = false;
 useStore.subscribe((s, was) => {
   if (s.view.kind === was.view.kind || S().phase !== 'ready' || goingDown) return;
   try { if (s.view.kind === 'theatre') sessionStorage.setItem(THEATRE_KEY, '1'); else sessionStorage.removeItem(THEATRE_KEY); } catch { /* not kept */ }
@@ -268,12 +284,15 @@ export const hooks = {
   message: [] as ((m: Message) => void)[],
   presence: [] as ((userId: string, prev: Presence | undefined, next: Presence) => void)[],
   wave: [] as ((from: string) => void)[],
-  act: [] as ((a: { id: number; kind: string; from: string; target: string; pet: string; dx: number; dy: number }) => void)[],
+  act: [] as ((a: { id: number; kind: string; from: string; target: string; pet: string }) => void)[],
   toss: [] as ((t: Toss) => void)[],
+  nerf: [] as ((t: NerfShot) => void)[],
   /** A step of drawing on the whiteboard, from somebody else. */
   board: [] as ((d: any) => void)[],
   /** The steamed-up bathroom mirror (client/src/mirror.ts): the whole of it, or a finger's stroke. */
   mirror: [] as ((d: any) => void)[],
+  /** The shared browser (client/src/browser.ts): whether there is one, what it is on, who has it open. */
+  browser: [] as ((d: any) => void)[],
   /** The server is about to restart for an update, or this page to load a new version (voice.ts leaves the call, to go back in afterwards). */
   restarting: [] as (() => void)[],
   /** Something from a basement fit-out's game (server/basement/<id>.ts): { t: 'fit', id, ... }. */
@@ -376,12 +395,18 @@ function onEvent(d: any) {
         settings: d.settings, previews: d.previews, unread, counts: {}, loaded: {}, messages: {}, more: {},
         ...(d.music ? { music: { ...d.music, skew: Date.now() - d.music.now } } : {}),
         weather: d.weather ?? null, dms: d.dms ?? [],
-        ball: d.ball ? { x: Number(d.ball.x), y: Number(d.ball.y), path: null, ms: 50, t0: 0 } : null, arcade: d.arcade ?? {}, toss: d.toss ?? {},
+        arcade: d.arcade ?? {}, toss: d.toss ?? {}, nerf: d.nerf ?? { guns: {}, hearts: {}, out: {}, war: false },
         fits: d.fits ?? {}, disco: !!d.disco,
         // (the Player large in the middle of the window, as it was before the page reloaded for an update)
         ...(d.music?.current && S().view.kind === 'hangout' && theatreWasOpen() ? { view: { kind: 'theatre' as const } } : {}),
       });
       goingDown = false;                // (the server is back: closing the Theatre from here on counts again)
+      // Back after the server restarted: the page is loaded afresh before anybody goes back into a call, even when the
+      // build is the one it already has. Going back in from the page as it stood left people in the call unable to
+      // hear each other (two restarts with no new build, and two people who came back that way
+      // were silent to each other, while somebody who joined afterwards heard both). A reload is the way back that every
+      // update has always taken; voice.ts picks the call up again from what it kept before leaving.
+      if (restarted && !reloadWaiting) { restarted = false; reloadWaiting = true; window.setTimeout(() => location.reload(), 400); }
       // how many are waiting in each chat with something new (a chat read while the answer was on its way stays at none)
       if (Object.keys(unread).length) void api<{ counts: Record<number, number> }>('/unread', { since: Object.fromEntries(Object.keys(unread).map((cid) => [cid, lastRead[Number(cid)] ?? 0])) }).then((r) => {
         const now = S();
@@ -475,15 +500,11 @@ function onEvent(d: any) {
     case 'toast': toast(String(d.text ?? '')); break;
     case 'weather': set({ weather: d.weather }); break;
     case 'build': checkBuild(d.build); break;
-    case 'restarting': goingDown = true; for (const h of hooks.restarting) h(); break;
+    case 'restarting': goingDown = true; restarted = true; for (const h of hooks.restarting) h(); break;
     case 'board': for (const h of hooks.board) h(d); break;
     case 'mirror': for (const h of hooks.mirror) h(d); break;
+    case 'browser': for (const h of hooks.browser) h(d); break;
     case 'game': onTable(d); break;
-    case 'ball': {                 // somebody kicked the football: the whole roll, which the room plays back from now
-      const path = d.path as number[][], end = path[path.length - 1];
-      if (end) set({ ball: { x: end[0], y: end[1], path, ms: Number(d.ms) || 50, t0: performance.now(), goal: Number(d.goal ?? -1), by: String(d.by ?? '') } });
-      break;
-    }
     case 'arcade': set({ arcade: d.scores ?? {} }); break;
     case 'disco': set({ disco: !!d.on }); break;
     case 'fit':                    // a basement game: its state (if it sent one) is kept here, and its own code hears the rest
@@ -496,9 +517,16 @@ function onEvent(d: any) {
       for (const h of hooks.toss) h(flight);
       break;
     }
+    case 'nerf':                   // the Nerf guns: who has one and the hearts (state), or a dart fired (shot)
+      if (d.op === 'state') set({ nerf: { guns: d.guns ?? {}, hearts: d.hearts ?? {}, out: d.out ?? {}, war: !!d.war } });
+      else if (d.op === 'shot') {
+        const shot: NerfShot = { from: String(d.from), floor: String(d.floor ?? ''), fx: +d.fx, fy: +d.fy, x0: +d.x0, y0: +d.y0, x1: +d.x1, y1: +d.y1, ms: +d.ms || 300, hit: String(d.hit ?? ''), bx: +d.bx || 0, by: +d.by || 0, ko: !!d.ko };
+        for (const h of hooks.nerf) h(shot);
+      }
+      break;
     case 'prefs': takePrefs(d.prefs, Number(d.at)); break;
     case 'dm': if (!s.dms.some((x) => x.id === d.id)) set({ dms: [...s.dms, { id: Number(d.id), with: String(d.with) }] }); break;
-    case 'act': for (const h of hooks.act) h({ id: Number(d.id), kind: String(d.kind), from: String(d.from), target: String(d.target ?? ''), pet: String(d.pet ?? ''), dx: Number(d.dx) || 0, dy: Number(d.dy) || 0 }); break;
+    case 'act': for (const h of hooks.act) h({ id: Number(d.id), kind: String(d.kind), from: String(d.from), target: String(d.target ?? ''), pet: String(d.pet ?? '') }); break;
     case 'ask': case 'askno': for (const h of hooks.ask) h(d); break;
     case 'wave':
       toast(`${s.users[d.from]?.name ?? 'Someone'} is waving you over.`);
@@ -516,9 +544,19 @@ export function tableNote(text: string) {
   window.clearTimeout(noteTimer);
   if (text) noteTimer = window.setTimeout(() => set({ tableNote: '' }), 5000);
 }
-/** Does something at the game table: `gameOp('sit', { seat: 2 })`, `gameOp('move', { m: { play: 'QS' } })`. */
+/** Puts one game's table in front of me in Games (or none: the list of games). */
+export function showTable(kind: GameKind | null) { set({ tableKind: kind, table: kind ? S().tables[kind] ?? null : null }); }
+/** Is anything happening at this table: a game being played, or somebody sat waiting for one? (A table somebody set up
+ *  and left is not.) */
+export const tableLive = (t: GameTable | null | undefined) => !!t?.kind && (t.phase === 'playing' || (t.phase === 'lobby' && t.seats.some((x) => !!x.userId)));
+/** Does something at a game's table, the one in front of me: `gameOp('sit', { seat: 2 })`,
+ *  `gameOp('move', { m: { play: 'QS' } })`. `gameOp('pick', { kind })` sets that game's table up and puts it in front
+ *  of me; `gameOp('sync')` asks for every table. */
 export function gameOp(op: string, more: Record<string, unknown> = {}) {
-  if (!send({ t: 'game', op, ...more })) return tableNote('No connection to the server.');
+  const key = op === 'sync' ? undefined : op === 'pick' && typeof more.kind === 'string' ? more.kind as GameKind : S().tableKind;
+  if (op !== 'sync' && !key) return;
+  if (!send({ t: 'game', op, ...(key ? { key } : {}), ...more })) return tableNote('No connection to the server.');
+  if (op === 'pick' && key) showTable(key);
   if (op === 'pick' || op === 'sit' || op === 'replace') toCardTable();
 }
 /** Playing at the card table: my character goes and sits at the table beside it (2026-11-17), up from the basement
@@ -532,15 +570,15 @@ function toCardTable() {
   const n = CLUB.table.findIndex((_, k) => !held.has(`table${k}`));
   if (n >= 0) send({ t: 'place', place: 'here', x: CLUB.table[n].x, y: CLUB.table[n].y, seat: `table${n}` });
 }
-const openGames = () => set({ view: { kind: 'games' } });
 function onTable(d: any) {
   if (typeof d.error === 'string') return tableNote(d.error);
-  const next = d.table as GameTable | undefined;
-  if (!next || typeof next !== 'object') return;
-  const s = S(), prev = s.table, me = s.me?.id;
-  set({ table: next });
+  const next = d.table as GameTable | undefined, key = d.key as GameKind | undefined;
+  if (!next || typeof next !== 'object' || typeof key !== 'string') return;
+  const s = S(), prev = s.tables[key], me = s.me?.id;
+  set({ tables: { ...s.tables, [key]: next }, ...(s.tableKind === key ? { table: next } : {}) });
   if (!prev || !next.kind) return;                    // (the first picture after connecting is not news)
-  const away = s.view.kind !== 'games';
+  const away = s.view.kind !== 'games' || s.tableKind !== key;       // (not looking at this table)
+  const openGames = () => { set({ view: { kind: 'games' } }); showTable(key); };
   const name = GAME_NAMES[next.kind];
   // somebody is setting up a game, or has started one I am not looking at; or it has come round to me
   if (next.phase === 'lobby' && next.host && next.host !== me && (prev.kind !== next.kind || prev.host !== next.host) && away) notify(`${userName(next.host)} is setting up ${name} at the game table.`, 'Join', openGames);

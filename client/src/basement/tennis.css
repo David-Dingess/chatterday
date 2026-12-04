@@ -1,0 +1,79 @@
+/* The tennis court (tennis.tsx). Everything is in the room's own dots. */
+.tennis-ball, .tennis-shadow, .tennis-racket, .tennis-machine, .tennis-layer, .tennis-shake, .tennis-box, .tennis-name, .tennis-flip, .tennis-lamp, .tennis-strip,
+.tennis-call, .tennis-banner, .tennis-ring, .tennis-dusk, .tennis-glow, .tennis-window, .tennis-hot, .tennis-catch, .tennis-hud, .tennis-panel { position: absolute; display: block; }
+
+/* the ball (frames of its sheet: the seam turning), its shadow on the court, the rackets, the machine */
+.tennis-ball { left: 0; top: 0; background: url(/basement/tennis/ball.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; will-change: transform; }
+.tennis-shadow { left: 0; top: 0; width: 8px; height: 3px; border-radius: 50%; background: rgba(10, 18, 34, 0.9); box-shadow: 0 0 0 1px rgba(220, 236, 255, 0.55);
+  pointer-events: none; will-change: transform; transform-origin: 50% 50%; }
+/* the hitting line under me while a ball comes my way: lit while the ball's shadow crosses it */
+.tennis-zone, .tennis-top { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.tennis-zone { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 0 0 1px rgba(10, 20, 40, 0.35); }
+.tennis-zone::after { content: ''; position: absolute; left: 50%; top: -1px; width: 1px; height: 5px; background: rgba(255, 255, 255, 0.7); }
+.tennis-zone.on { background: rgba(255, 236, 90, 0.7); box-shadow: inset 0 0 0 1px #fff6b0, 0 0 3px 1px rgba(255, 220, 80, 0.8); }
+/* the top of the toss: a ring where the ball is best hit */
+.tennis-top { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.tennis-top.on { box-shadow: inset 0 0 0 1px #fff6b0, 0 0 3px 1px rgba(255, 220, 80, 0.9); }
+.tennis-racket { left: 0; top: 0; transform-origin: 50% 50%; background: url(/basement/tennis/racket.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; will-change: transform; }
+.tennis-machine { left: 0; top: 0; background: url(/basement/tennis/machine.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; transition: transform 1.2s ease-in-out; }
+.tennis-layer { left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.tennis-layer .tennis-ball { position: absolute; }
+
+/* the fence shaking where a ball hit it */
+.tennis-shake { pointer-events: none; background: repeating-linear-gradient(45deg, rgba(220, 226, 232, 0.6) 0 1px, transparent 1px 4px); }
+
+/* the service box to serve into, faint, while I serve */
+.tennis-box { pointer-events: none; background: rgba(255, 240, 140, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 240, 140, 0.35); }
+
+/* the scoreboard: the names, the flip cards, the serve lamp, the strip under them */
+.tennis-name { padding: 0 1px; font-family: VT323, monospace; font-size: 7.5px; line-height: 8px; font-weight: 400; color: #e8ecf4; white-space: nowrap; overflow: hidden; pointer-events: none; }
+.tennis-flip { display: flex; gap: 1px; pointer-events: none; perspective: 30px; }
+.tennis-flip span { flex: 1; text-align: center; font-family: VT323, monospace; font-size: 8.5px; line-height: 8px; color: #ffd84a; background: linear-gradient(#1c1f24 50%, #101214 50%);
+  transform-origin: 50% 50%; animation: tennis-flip 0.35s ease-out; }
+@keyframes tennis-flip { from { transform: rotateX(90deg); filter: brightness(0.5); } to { transform: rotateX(0); filter: none; } }
+.tennis-lamp { width: 3px; height: 3px; border-radius: 50%; background: #ffd84a; box-shadow: 0 0 2px 1px rgba(255, 210, 90, 0.8); pointer-events: none; }
+.tennis-strip { padding: 0 2px; font-family: VT323, monospace; font-size: 6.5px; line-height: 7px; color: #8affa0; white-space: nowrap; overflow: hidden; pointer-events: none; }
+.tennis-name.lit, .tennis-strip.lit { text-shadow: 0 0 2px rgba(200, 220, 255, 0.55); }
+.tennis-flip.lit span { text-shadow: 0 0 2px rgba(255, 210, 90, 0.8); }
+
+/* the call: OUT!, Fault, Ace!, the run off the machine */
+.tennis-call { transform: translateX(-50%); font-size: 9px; font-weight: 800; line-height: 1; white-space: nowrap; color: #f4f1e6; pointer-events: none;
+  text-shadow: 1px 1px 0 #1c1c22, -1px 0 0 #1c1c22, 0 -1px 0 #1c1c22, 1px 0 0 #1c1c22; animation: tennis-rise 1.7s ease-out forwards; }
+.tennis-call.out, .tennis-call.fault { color: #ff8a7a; }
+.tennis-call.win { color: #ffe04a; font-size: 10px; }
+.tennis-call.info { color: #c8e8ff; font-size: 7px; }
+@keyframes tennis-rise { from { transform: translate(-50%, 4px) scale(0.7); opacity: 0; } 12% { transform: translate(-50%, 0) scale(1.08); opacity: 1; } 22% { transform: translate(-50%, 0) scale(1); } 75% { opacity: 1; } to { transform: translate(-50%, -6px); opacity: 0; } }
+.tennis-banner { left: 50%; top: 3px; transform: translateX(-50%); font-size: 6px; line-height: 1; padding: 2px 5px; background: rgba(0, 0, 0, 0.72); color: #f2e6cc;
+  border-radius: 2px; white-space: nowrap; pointer-events: none; }
+.tennis-ring { width: 8px; height: 8px; border-radius: 50%; pointer-events: none; border: 1px solid rgba(255, 230, 140, 0.9); animation: tennis-ring 0.9s ease-out forwards; }
+@keyframes tennis-ring { from { transform: scale(0.4); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+
+/* night: dark, with holes where the floodlights throw their light; the lamps and the hut's window glowing */
+.tennis-dusk { background: rgb(6, 10, 34); pointer-events: none; transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.tennis-glow { pointer-events: none; mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 250, 230, 0.9), rgba(255, 230, 170, 0.3) 45%, transparent); }
+.tennis-window { pointer-events: none; mix-blend-mode: screen; background: linear-gradient(rgba(255, 200, 110, 0.75), rgba(255, 176, 90, 0.55)); }
+
+.tennis-hot { cursor: pointer; }
+.tennis-catch { cursor: crosshair; }
+.tennis-catch[data-serve='toss'] { cursor: pointer; }
+
+/* my HUD, along the bottom while I am on court */
+.tennis-hud { left: 50%; bottom: 3px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 2px 6px; white-space: nowrap; font-size: 7px; line-height: 1.2;
+  color: #e8ecf4; background: rgba(12, 14, 22, 0.88); border: 1px solid #2e6a44; border-radius: 3px; cursor: default; }
+.tennis-hud > span:first-child { font-family: VT323, monospace; font-size: 10px; color: #ffd84a; }
+.tennis-hud .keys { color: #a8b4c8; }
+.tennis-hud button { font: inherit; font-size: 7px; font-weight: 700; padding: 1px 4px; color: #1c1c22; background: #c8ccd2; border: 0; border-radius: 2px; cursor: pointer; }
+.tennis-hud .flash { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); font-size: 8px; font-weight: 800; color: #ffe04a; transition: opacity 0.3s;
+  text-shadow: 1px 1px 0 #1c1c22, -1px 0 0 #1c1c22, 0 -1px 0 #1c1c22, 1px 0 0 #1c1c22; pointer-events: none; }
+
+/* the records' panel */
+.tennis-panel { left: 50%; top: 24px; transform: translateX(-50%); width: 180px; padding: 6px 9px 8px; color: #f4f1e6; background: rgba(14, 16, 24, 0.94); border: 1px solid #1e5a36;
+  box-shadow: 0 0 0 1px #ffd84a, 2px 3px 0 rgba(0, 0, 0, 0.4); font-size: 7px; line-height: 1.35; cursor: pointer; }
+.tennis-panel h4 { margin: 0 0 2px; font-size: 7.5px; color: #ffd84a; letter-spacing: 0.4px; text-transform: uppercase; }
+.tennis-panel span + h4 { margin-top: 5px; }
+.tennis-panel span { display: flex; gap: 4px; white-space: nowrap; }
+.tennis-panel em { font-style: normal; color: #ffd84a; width: 8px; }
+.tennis-panel b { margin-left: auto; font-weight: 400; color: #8affa0; }
+.tennis-panel i { color: #b8b4a8; font-style: normal; font-size: 6px; }
+.tennis-panel span.me { color: #ffe9a0; }
+.tennis-panel span.none { opacity: 0.6; }

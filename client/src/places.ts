@@ -9,6 +9,7 @@ export const PLACES: [Place, IconName, string][] = [
   ['imhere', 'here', "I'm here"], ['chillin', 'smile', 'Chillin'],            // (the same thing: off the desk, on a bean bag or in the living room)
   ['working', 'work', 'Working'], ['bathroom', 'drop', 'Bathroom'],
   ['vcall', 'video', 'Video Call'], ['calling', 'call', 'On the Phone'],
+  ['reading', 'book', 'Reading'],
   ['gaming', 'gamepad', 'Gaming'], ['watching', 'eye', 'Watching'],
   ['prompting', 'prompt', 'Prompting'], ['doomscrolling', 'doom', 'Doomscrolling'],
   ['cleaning', 'broom', 'Cleaning'], ['kitchen', 'pan', 'Making Food'],

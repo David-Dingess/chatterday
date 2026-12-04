@@ -1,7 +1,7 @@
 // The flood tests, all of them, against a throwaway server of their own: never the real one, never real data.
 //
 //   node scripts/flood/run.mjs            everything (about eight minutes)
-//   node scripts/flood/run.mjs quick      without the slow parts (the message fuzz and the game rules)
+//   node scripts/flood/run.mjs quick      without the slow parts (the message fuzz, the game rules)
 //
 // It starts scripts/flood/server.mjs on port 4591 with a fresh data folder in the temp directory (and its own LiveKit
 // on 7950, so it runs beside the real server). That makes six people to test with: Robin (the admin), Sam, Kit, Juno,

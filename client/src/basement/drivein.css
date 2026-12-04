@@ -1,0 +1,75 @@
+/* The drive-in (drivein.tsx). Everything is in the room's own dots. */
+.drivein-screen, .drivein-swings, .drivein-dusk, .drivein-glow, .drivein-window, .drivein-neon, .drivein-bulbs, .drivein-bulbs i, .drivein-board,
+.drivein-spill, .drivein-beam, .drivein-dust, .drivein-dust i, .drivein-lamp, .drivein-cone, .drivein-word, .drivein-kx, .drivein-ky, .drivein-letters,
+.drivein-bubble, .drivein-hot, .drivein-hud, .drivein-last { position: absolute; display: block; }
+
+/* the picture: drawn in the screen's own dots, shown dot for dot like the rest of the room */
+.drivein-screen { image-rendering: pixelated; pointer-events: none; transition: opacity 3s linear; }
+
+/* somebody's screen share on the screen (.bar-tv, as the game room's TVs); the swings' chains and seats */
+.drivein-share small { font-size: 6px; left: 2px; bottom: 1px; }
+.drivein-share.day img { opacity: 0.8; }
+.drivein-swings { image-rendering: pixelated; pointer-events: none; }
+
+/* night: dark (not over the screen: it has its own light), holes where the lamps throw theirs */
+.drivein-dusk { background: rgb(6, 8, 26); pointer-events: none; transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.drivein-glow { pointer-events: none; mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 250, 230, 0.9), rgba(255, 230, 170, 0.3) 45%, transparent); }
+.drivein-window { pointer-events: none; mix-blend-mode: screen; background: linear-gradient(rgba(255, 210, 120, 0.8), rgba(255, 176, 90, 0.55)); }
+.drivein-board { pointer-events: none; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 248, 220, 0.7), rgba(255, 240, 200, 0.35)); }
+/* the neon: the sign's own letters, lit, buzzing now and then */
+.drivein-neon { pointer-events: none; background: url(/basement/drivein/neon.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated;
+  filter: drop-shadow(0 0 1px #ff6ac0) drop-shadow(0 0 2.5px rgba(255, 90, 190, 0.8)); animation: drivein-buzz 7s steps(1) infinite; }
+@keyframes drivein-buzz { 0%, 61%, 63%, 65%, 100% { opacity: 1; } 62%, 64% { opacity: 0.35; } }
+.drivein-bulbs { left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.drivein-bulbs i { width: 2px; height: 2px; border-radius: 50%; background: #fff4c0; box-shadow: 0 0 3px 1px rgba(255, 210, 110, 0.8); animation: drivein-chase 1s steps(2) infinite; }
+@keyframes drivein-chase { 0% { opacity: 1; } 100% { opacity: 0.35; } }
+
+/* the screen's light over the lot, and the projector's beam with the dust in it */
+.drivein-spill { pointer-events: none; mix-blend-mode: screen; background: radial-gradient(ellipse 62% 100% at 50% 0, var(--c, #c8d0ff), color-mix(in srgb, var(--c, #c8d0ff) 30%, transparent) 45%, transparent 78%);
+  animation: drivein-flicker 0.33s steps(3) infinite; transition: opacity 0.4s linear; }
+@keyframes drivein-flicker { 0% { filter: brightness(1); } 33% { filter: brightness(0.86); } 66% { filter: brightness(1.06); } }
+.drivein-beam { left: 0; top: 0; pointer-events: none; mix-blend-mode: screen; overflow: visible; }
+.drivein-dust { left: 0; top: 0; width: 0; height: 0; pointer-events: none; mix-blend-mode: screen; }
+.drivein-dust i { width: 1px; height: 1px; background: #fffbe8; border-radius: 50%; animation-name: drivein-mote; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+@keyframes drivein-mote { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 0.9; } 50% { transform: translate(3px, -2px); opacity: 0.4; } 80% { opacity: 0.85; } 100% { transform: translate(-2px, -5px); opacity: 0; } }
+
+/* headlamps and horns */
+.drivein-lamp { width: 8px; height: 6px; border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, #ffffff, rgba(255, 250, 210, 0.85) 40%, rgba(255, 240, 180, 0)); }
+.drivein-cone { pointer-events: none; mix-blend-mode: screen; }
+.drivein-cone.up { background: linear-gradient(to top, rgba(255, 250, 220, 0.55), rgba(255, 250, 220, 0) 95%); clip-path: polygon(22% 100%, 78% 100%, 100% 0, 0 0); }
+.drivein-cone.down { background: linear-gradient(rgba(255, 250, 220, 0.55), rgba(255, 250, 220, 0) 95%); clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); }
+.drivein-word { transform: translateX(-50%); font-size: 7px; font-weight: 800; line-height: 1; white-space: nowrap; color: #ffe08a; pointer-events: none;
+  text-shadow: 1px 1px 0 #1c1c22, -1px 0 0 #1c1c22, 0 -1px 0 #1c1c22, 1px 0 0 #1c1c22; animation: drivein-rise 0.9s ease-out forwards; }
+@keyframes drivein-rise { from { transform: translate(-50%, 3px); opacity: 0; } 15% { transform: translate(-50%, 0); opacity: 1; } 70% { opacity: 1; } to { transform: translate(-50%, -6px); opacity: 0; } }
+
+/* popcorn in the air: across with the outer, up and down with the inner; it bounces off the screen and drops */
+.drivein-kx { width: 0; height: 0; pointer-events: none; animation: drivein-kx 1s linear forwards; opacity: 0; }
+@keyframes drivein-kx { 0% { transform: translateX(0); opacity: 1; } 70% { transform: translateX(var(--dx)); opacity: 1; } 100% { transform: translateX(calc(var(--dx) * 1.04)); opacity: 1; } }
+.drivein-ky { width: 2px; height: 2px; border-radius: 0.6px; background: #fff6d0; box-shadow: 0.6px 0.6px 0 #e8c060; animation: drivein-ky 1.6s forwards; }
+@keyframes drivein-ky {
+  0% { transform: translateY(0); animation-timing-function: ease-out; }
+  32% { transform: translateY(var(--peak)); animation-timing-function: ease-in; }
+  62% { transform: translateY(var(--dy)) rotate(90deg); animation-timing-function: ease-in; }
+  92% { transform: translateY(calc(var(--dy) + 22px)) rotate(200deg); opacity: 1; }
+  100% { transform: translateY(calc(var(--dy) + 26px)) rotate(220deg); opacity: 0; } }
+
+/* the marquee's changeable letters: black on the white board, in three runs */
+.drivein-letters { box-sizing: border-box; padding: 1px 2px 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none;
+  font-family: VT323, monospace; font-size: 9.6px; line-height: 9.6px; letter-spacing: 0.4px; color: #141014; text-align: center; overflow: hidden; white-space: nowrap; }
+.drivein-letters span:nth-child(3) { color: #a8201a; }
+
+.drivein-bubble { transform: translate(-50%, -100%); max-width: 120px; width: max-content; padding: 2px 4px; font-size: 5.5px; font-weight: 600; line-height: 1.3; color: #2a1a14;
+  background: #fffbe8; border: 1px solid #c8a040; border-radius: 3px; pointer-events: none; animation: drivein-rise2 6s ease-out forwards; }
+@keyframes drivein-rise2 { from { opacity: 0; } 5% { opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
+.drivein-hot { cursor: pointer; }
+
+/* sat in a car: the horn, the lights, the popcorn */
+.drivein-hud { left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; align-items: center; gap: 3px; padding: 2px 3px; background: rgba(14, 10, 22, 0.88);
+  border: 1px solid #c8a040; border-radius: 3px; color: #f2e6cc; font-size: 6px; white-space: nowrap; }
+.drivein-hud .car { padding: 0 3px; color: #ffd890; font-weight: 700; }
+.drivein-hud button { font: inherit; font-size: 6.5px; font-weight: 700; padding: 1px 6px; color: #1c1c22; background: #f2c230; border: 0; border-radius: 2px; cursor: pointer; }
+.drivein-hud button.off { background: #8a8478; }
+
+.drivein-last { left: 50%; top: 3px; transform: translateX(-50%); font-size: 6px; font-weight: 400; line-height: 1; padding: 2px 4px; background: rgba(0, 0, 0, 0.72); color: #f2e6cc;
+  border-radius: 2px; white-space: nowrap; pointer-events: none; }

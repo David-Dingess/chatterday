@@ -131,7 +131,7 @@ if (want('fuzz')) {
     'dance', 'hug', 'pet', 'kick', 'maze', 'beer', 'gaming', 'living1', 'data:image/jpeg;base64,AAAA', 'dQw4w9WgXcQ', { a: 'play', card: 'QS' }, { a: 'resign' }, { a: 'pass', cards: ['2C', '3C', '4C'] }, { a: 'move', from: 52, to: 36 }, { a: 'drop', col: 3 }, { a: 'sow', pit: 2 }, { a: 'play', at: 40 }, { a: 'pass' }, { a: 'bid', n: 3 }, { a: 'draw' }, { a: 'discard', tile: 3 }, { size: 9 }];
   const fields = {
     send: ['channelId', 'content', 'attachments', 'nonce'], edit: ['id', 'content'], delete: ['id'], react: ['id', 'emoji'], typing: ['channelId'], activity: ['state', 'label'],
-    place: ['place', 'x', 'y', 'seat'], drink: ['kind'], voice: ['channelId', 'muted', 'deafened', 'sharing', 'watching', 'big', 'again', 'sound'], act: ['kind', 'userId', 'pet'],
+    place: ['place', 'x', 'y', 'seat'], drink: ['kind'], voice: ['channelId', 'muted', 'deafened', 'sharing', 'camera', 'watching', 'seeing', 'again', 'sound'], act: ['kind', 'userId', 'pet'],
     kick: ['x', 'y'], toss: ['x', 'y', 'dx', 'dy'], arcade: ['game', 'score'], wave: ['userId'], music: ['op', 'id', 'q', 'videoId', 'title', 'seconds', 'to', 'live'], prefs: ['at', 'prefs'],
     game: ['op', 'kind', 'seat', 'm'], board: ['op', 'c', 'x', 'y', 's', 'pts', 'k'], sound: ['id'], stats: ['lines'], preview: ['data'],
   };
@@ -158,7 +158,9 @@ if (want('fuzz')) {
   }
   await sleep(1500);
   const r = w(), said = logSince(from);
-  const errors = said.split('\n').filter((l) => /^\[(ws|games|http)\]/.test(l) && !/^\[ws\] \S+ (Max payload|Invalid)/.test(l) && !/^\[ws\] [\d:]+ .+ sent \d+ messages in 10 s; past the first \d+ were ignored/.test(l));      // (the rate limit's own notice is not a handler throwing)
+  // (not errors: frames the socket library refused, and the server saying it stopped listening to somebody over the
+  // allowance, which is what this flood is for)
+  const errors = said.split('\n').filter((l) => /^\[(ws|games|http)\]/.test(l) && !/^\[ws\] \S+ (Max payload|Invalid)/.test(l) && !/were ignored/.test(l));
   note('sent', `${sent} nonsense messages over 150 connections; ${lat(r)}`);
   check('server alive', (await health()) >= 0);
   check('nothing threw inside a handler', errors.length === 0, `${errors.length} error lines`);

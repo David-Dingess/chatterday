@@ -17,6 +17,13 @@ const GAMES = path.join(HERE, 'basement');
 /** The fit-outs there are, by id. */
 export const FITS = new Set(fs.existsSync(LAYOUTS) ? fs.readdirSync(LAYOUTS).filter((f) => f.endsWith('.gen.ts')).map((f) => f.slice(0, -7)) : []);
 
+/** The scenes where people sit and talk (the front yard, the places the bus goes, the newer rooms: each says what a
+ *  person's status reads there, things.status, written by its script): a seat in one is not "standing about", so
+ *  nobody is sent back upstairs for sitting quietly (server/index.ts, SPOT_IDLE_MS). Read from the layouts' own text. */
+export const LINGER = new Set([...FITS].filter((id) => { try { return /"status": "/.test(fs.readFileSync(path.join(LAYOUTS, `${id}.gen.ts`), 'utf8')); } catch { return false; } }));
+/** The bus's stops: the front yard, and every scene on its route (things.bus: scripts/basement/_bus_art.py). */
+export const BUS_ROUTE = new Set([...FITS].filter((id) => { try { return id === 'street' || /"bus": true/.test(fs.readFileSync(path.join(LAYOUTS, `${id}.gen.ts`), 'utf8')); } catch { return false; } }));
+
 /** Things done upstairs: choosing one of these from the basement takes you back up for it. */
 export const UPSTAIRS = new Set(['sleeping', 'showering', 'peeing', 'pooping', 'bathroom', 'kitchen', 'cleaning', 'imhere', 'chillin', 'away']);
 

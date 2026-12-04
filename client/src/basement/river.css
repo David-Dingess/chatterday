@@ -1,0 +1,74 @@
+/* The lazy river (client/src/basement/river.tsx): the current, the tubes, the waterfall, sprays and bucket, splashes,
+   the night, the torches' fires, the bar while floating. */
+.river-current, .river-fall, .river-foam, .river-spray, .river-ring, .river-bucket, .river-pourpx, .river-tube, .river-wake, .river-drips, .river-soak,
+.river-dusk, .river-changlow, .river-lamp, .river-glow, .river-fire, .river-torchglow, .river-bulb, .river-hot, .river-bar { position: absolute; display: block; }
+.river-current, .river-fall, .river-foam, .river-spray, .river-ring, .river-bucket, .river-pourpx, .river-tube, .river-wake, .river-drips, .river-soak,
+.river-dusk, .river-changlow, .river-lamp, .river-glow, .river-fire, .river-torchglow, .river-bulb { pointer-events: none; }
+.river-hot { cursor: pointer; }
+
+/* the current: a short pale streak, lying the way the water runs */
+.river-current { height: 1px; background: linear-gradient(90deg, transparent, rgba(220, 252, 255, 0.95) 40%, rgba(255, 255, 255, 1) 70%, transparent);
+  transform-origin: 50% 50%; }
+
+/* the waterfall: a sheet of white water sliding down off the lip, thicker at its edges, and the foam churned at its foot
+   (four frames side by side on the sheet, drawn at four dots to the room's one: sized to the room here) */
+.river-fall { background: url(/basement/river/fall.png) 0 0 / calc(var(--w) * 4px) 100% no-repeat; image-rendering: pixelated; animation: river-fallsteps 0.36s steps(4) infinite; }
+@keyframes river-fallsteps { from { background-position: 0 0; } to { background-position: calc(var(--w) * -4px) 0; } }
+.river-foam { background:
+    radial-gradient(1.5px 1.5px at 4px 6px, #fff 70%, transparent), radial-gradient(1.5px 1.5px at 12px 3px, #fff 70%, transparent),
+    radial-gradient(1.5px 1.5px at 22px 7px, #fff 70%, transparent), radial-gradient(1.5px 1.5px at 33px 4px, #e8fbff 70%, transparent),
+    radial-gradient(1.5px 1.5px at 44px 8px, #fff 70%, transparent), radial-gradient(1.5px 1.5px at 52px 5px, #fff 70%, transparent);
+  animation: river-churn 0.5s steps(2) infinite alternate; }
+@keyframes river-churn { from { transform: translateY(0); opacity: 0.85; } to { transform: translateY(-2px); opacity: 1; } }
+
+/* the sprays: dotted arcs of water flying over */
+.river-spray { overflow: visible; }
+.river-spray path { fill: none; stroke-linecap: round; }
+.river-spray .arc { stroke: rgba(235, 252, 255, 0.95); stroke-width: 1.4; stroke-dasharray: 2 3; animation: river-jet 0.45s linear infinite; }
+.river-spray .arc2 { stroke: rgba(170, 235, 250, 0.7); stroke-width: 0.8; stroke-dasharray: 1 4; animation: river-jet 0.6s linear infinite; }
+@keyframes river-jet { from { stroke-dashoffset: 10; } to { stroke-dashoffset: 0; } }
+.river-ring { width: 12px; height: 5px; border-radius: 50%; border: 1px solid rgba(235, 252, 255, 0.9); box-sizing: border-box; animation: river-ripple 0.9s ease-out infinite; }
+@keyframes river-ripple { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+
+/* the bucket, and its water in square dots (an svg over the room) */
+.river-bucket { width: 32px; height: 30px; background: url(/basement/river/bucket.png) 0 0 / 128px 30px no-repeat; image-rendering: pixelated; transform-origin: 16px 8px; }
+.river-pourpx { overflow: visible; }
+
+/* the tubes (a back half and a front half), their wakes, the drips of somebody climbing out */
+.river-tube { background: url(/basement/river/tubes.png) 0 0 / 28px 280px no-repeat; image-rendering: pixelated; }
+.river-wake { width: 32px; height: 12px; border-radius: 50%; border: 1px solid rgba(230, 255, 255, 0.7); box-sizing: border-box; animation: river-ripple 2.4s ease-out infinite; }
+.river-drips { width: 16px; height: 5px; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 70, 90, 0.35), transparent); }
+
+/* splashes */
+.river-soak { width: 24px; height: 30px; background:
+    radial-gradient(2px 3px at 4px 6px, #fff 60%, transparent), radial-gradient(2px 3px at 12px 2px, #e8fcff 60%, transparent),
+    radial-gradient(2px 3px at 20px 7px, #fff 60%, transparent), radial-gradient(1.5px 2px at 8px 14px, #dff8ff 60%, transparent),
+    radial-gradient(1.5px 2px at 17px 16px, #fff 60%, transparent), radial-gradient(1.5px 2px at 11px 22px, #e8fcff 60%, transparent);
+  animation: river-drench 1.4s linear forwards; }
+@keyframes river-drench { from { transform: translateY(-10px); opacity: 1; } to { transform: translateY(16px); opacity: 0; } }
+/* the night: dark but round the lights; the channel lit from under; the lamps, flames and bulbs */
+.river-dusk { background: rgb(10, 14, 34); transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.river-changlow { mask: url(/basement/river/chanmask.png) 0 0 / 100% 100% no-repeat; -webkit-mask: url(/basement/river/chanmask.png) 0 0 / 100% 100% no-repeat;
+  background: linear-gradient(rgba(40, 200, 230, 0.24), rgba(30, 150, 210, 0.2)); mix-blend-mode: screen; transition: opacity 3s linear;
+  animation: river-shimmer 4s ease-in-out infinite alternate; }
+@keyframes river-shimmer { from { filter: brightness(0.9); } to { filter: brightness(1.15); } }
+.river-lamp { width: 32px; height: 22px; border-radius: 50%; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(170, 250, 255, 0.85), rgba(80, 210, 240, 0.35) 50%, transparent); }
+.river-glow { mix-blend-mode: screen; background: radial-gradient(closest-side, color-mix(in srgb, var(--c, #ffd890) 50%, transparent), color-mix(in srgb, var(--c, #ffd890) 14%, transparent) 55%, transparent);
+  border-radius: 50%; transition: opacity 3s linear; }
+/* a torch's fire, dot by dot (the DnD room's), and its warm glow after dark */
+.river-fire { image-rendering: pixelated; }
+.river-torchglow { width: 18px; height: 18px; border-radius: 50%; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 170, 60, 0.55), rgba(255, 120, 30, 0.18) 60%, transparent);
+  animation: river-glowing 1.3s ease-in-out infinite alternate; }
+@keyframes river-glowing { from { opacity: 0.75; } to { opacity: 1; } }
+.river-bulb { width: 3px; height: 3px; border-radius: 50%; background: #fff6d0; box-shadow: 0 0 3px 2px rgba(255, 210, 120, 0.7); transition: opacity 3s linear; }
+
+/* in the water: the bar along the bottom */
+.river-bar { left: 50%; bottom: 4px; transform: translateX(-50%); display: flex; gap: 5px; align-items: center; padding: 2px 4px; box-sizing: border-box;
+  font-size: 6px; line-height: 1.2; color: #fff; background: rgba(10, 60, 90, 0.88); border: 1px solid #6ad0e8; border-radius: 3px; white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); }
+.river-bar b { font-family: VT323, monospace; font-size: 8px; font-weight: 400; color: #ffe070; }
+.river-bar .keys { display: flex; gap: 2px; }
+.river-bar button { font: inherit; font-size: 5.5px; font-weight: 800; color: #0a3a5a; background: #e8fbff; border: 0.5px solid #6ad0e8; border-radius: 2px; padding: 1px 3px; cursor: pointer; }
+.river-bar button:active { background: #9ae8f8; }
+.river-bar button.off { background: #ffe070; color: #5a3a00; }
+.river-bar button:disabled { opacity: 0.5; cursor: default; }

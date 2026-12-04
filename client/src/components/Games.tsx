@@ -5,7 +5,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import '../games.css';
-import { GAME_NAMES, gameOp, tableNote, useStore } from '../store';
+import { GAME_NAMES, gameOp, showTable, tableLive, tableNote, useStore } from '../store';
 import type { CheckersView, ChessView, FourView, GameKind, GameTable, GoView, HeartsView, LastTrick, MahjongView, MancalaView, PlayedCard, RummyMeld, RummyView, SpadesView } from '../types';
 import { Four, Go, Mancala } from './BoardGames';
 import { Between, Mark, Plate, POS, Scale, Side, useNames, useSquare } from './GameParts';
@@ -41,6 +41,42 @@ const AWAY: Away[] = [
   { id: 'fishing', name: 'Fishing', where: 'The lake', who: 'Up to 6 on the dock', blurb: 'Down the path past the campsite. Click a spot on the dock, then cast.', mark: 'fish', floor: 'lake', open: () => {} },
   { id: 'sudoku', name: 'Sudoku', where: 'Bathroom', who: 'Just you', blurb: 'The puzzle book by the toilet. Four difficulties, your own book.', mark: 'sudoku', floor: '', open: () => openSudoku() },
   { id: 'bocce', name: 'Bocce', where: 'Backyard', who: '1 or 2 a side', blurb: 'The pallino, then four balls a side. Nearest scores; first to 12.', mark: 'bocce', floor: 'backyard', open: () => openBocce(true) },
+  // out by bus (and the boardwalk arcade, on foot from the carnival): picking one takes you there
+  { id: 'hoops', name: 'Hoops', where: 'The front yard, out the front door', who: 'One ball, three spots', blurb: 'Shoot from close (1), the free-throw line (2) or downtown (3): let go as the marker crosses the middle. Every make in a run quickens it, and a make from further out is worth more.', mark: 'volley', floor: 'street', open: () => {} },
+  { id: 'gokart', name: 'Go-karts', where: 'Go-kart track, by bus', who: 'Up to 6 drivers', blurb: 'Six karts in the pits. Set a lap time for the board, or call a three-lap race with whoever is driving.', mark: 'kart', floor: 'gokart', open: () => {} },
+  { id: 'cages', name: 'Batting cages', where: 'By bus', who: '4 cages, one batter each', blurb: 'Ten pitches a round, from slow pitch to 90 MPH. Swing as the ball crosses the plate for a home run.', mark: 'bat', floor: 'cages', open: () => {} },
+  { id: 'archery', name: 'Archery', where: 'Archery range, by bus', who: '4 lanes', blurb: 'Steady the sway, mind the wind and loose. Ten-end rounds at three distances, or the plates, the deer and the scarecrow.', mark: 'target', floor: 'archery', open: () => {} },
+  { id: 'tennis', name: 'Tennis', where: 'Tennis court, by bus', who: '2 players, or the ball machine', blurb: 'First to seven, two clear. Alone on court, see how many you can return off the machine.', mark: 'racket', floor: 'tennis', open: () => {} },
+  { id: 'carnival', name: 'Carnival games', where: 'The carnival, by bus', who: 'One at each booth', blurb: 'The high striker, balloon darts and the ring toss. Win tickets and trade them at the prize stall.', mark: 'bell', floor: 'carnival', open: () => {} },
+  { id: 'skeeball', name: 'Skee-ball', where: 'Boardwalk arcade, past the carnival', who: '3 lanes', blurb: 'Nine balls up the ramp into the rings. Your best game is kept, and the tickets spend at the carnival.', mark: 'skee', floor: 'arcade', open: () => {} },
+  { id: 'airhockey', name: 'Air hockey', where: 'Boardwalk arcade, past the carnival', who: '2 players, or against the house', blurb: 'First to seven goals.', mark: 'puck', floor: 'arcade', open: () => {} },
+  { id: 'claw', name: 'The claw', where: 'Boardwalk arcade, past the carnival', who: 'Just you', blurb: 'Hold right, hold back, and it drops. It grips, it slips, or it wins you a plush. A few are rare.', mark: 'claw', floor: 'arcade', open: () => {} },
+  { id: 'volleyball', name: 'Beach volleyball', where: 'The beach, by bus', who: '1 or 2 a side', blurb: 'Take a side of the court and play to 11, win by two: W A S D to run under it, click their side to send it over (aimed where you click), best when the ring under the ball turns gold. Two a side, the first touch can set it up for your partner. The longest rally is kept, with everybody in it.', mark: 'volley', floor: 'beach', open: () => {} },
+  { id: 'planes', name: 'Paper planes', where: 'Downtown rooftop, by bus', who: 'Everybody, a plane each', blurb: 'Fold one at the parapet and throw it off the roof. Read the windsock; the longest flights go up on the chalkboard.', mark: 'target', floor: 'rooftop', open: () => {} },
+  { id: 'fireworks', name: 'Fireworks', where: 'Downtown rooftop, by bus', who: 'Everybody', blurb: 'Six shells and six colours, lit at the crate. Three go up at once and the roof answers with a finale.', mark: 'reel', floor: 'rooftop', open: () => {} },
+  { id: 'grill', name: 'The diner grill', where: 'The diner, by bus', who: 'One cook (orders from everybody)', blurb: 'A 90-second shift on the flat-top. Flip and serve each piece on the gold tick; friends\' orders come to you. The best shift is kept.', mark: 'grill', floor: 'diner', open: () => {} },
+  { id: 'cairn', name: 'The cairn', where: 'The overlook, by bus', who: 'Everybody together, a stone at a time', blurb: 'One pile of flat stones everybody builds. Let each one down as it swings over the middle; one careless stone and it all comes down. The tallest is kept, with everybody in it.', mark: 'castle', floor: 'overlook', open: () => {} },
+  { id: 'plunge', name: 'The cold plunge', where: 'Hot springs, by bus', who: 'One at a time', blurb: 'Climb into the cedar barrel of ice water and breathe with the ring as the cold bites. Three bad breaths and you are out with a yell; the longest plunges are kept.', mark: 'plunge', floor: 'springs', open: () => {} },
+  { id: 'pump', name: 'Stop the pump on $20.00', where: 'The gas station, by bus', who: '4 pumps, one each', blurb: 'Squeeze, let go, then tick it on a few unsure cents at a time. Dead on $20.00 gets you in the club; over cannot be undone.', mark: 'kart', floor: 'gasstation', open: () => {} },
+  { id: 'scratchoffs', name: 'Scratch-offs', where: 'The gas station, by bus', who: 'Just you, three free a day', blurb: 'Ask the clerk, scratch off the silver, match three amounts. Small wins often; the jackpot very rarely.', mark: 'chips', floor: 'gasstation', open: () => {} },
+  // down the stairs (the home gym): picking one takes you there
+  { id: 'bench', name: 'The bench press', where: 'The gym, down the stairs', who: 'One lifter, one spotter', blurb: 'Pick a weight and click at the bottom and the top of every rep as you tire. Miss two in a row and the bar comes down, unless your spotter saves you. Work up from 135, 25 over your best each time; your best one-rep max goes on the board.', mark: 'bell', floor: 'gym', open: () => {} },
+  { id: 'heavybag', name: 'The heavy bag', where: 'The gym, down the stairs', who: 'One at a time', blurb: 'Jab, cross, hook, uppercut: a combination is called each round, one punch longer and a little quicker. Land every punch on its beat; the longest combination is kept.', mark: 'target', floor: 'gym', open: () => {} },
+  { id: 'treadmill', name: 'The treadmill', where: 'The gym, down the stairs', who: 'One at a time', blurb: 'Left, right, left, right on the beat as the pace creeps up. Lose the rhythm and you go off the back; at top speed the legs start to go. Your longest run goes on the board.', mark: 'kart', floor: 'gym', open: () => {} },
+  { id: 'sandgarden', name: 'The sand garden', where: 'Japanese garden, by bus', who: 'Everybody, one rake', blurb: 'Rake the white gravel round the rocks. A careful ring right round one is the classic; the roundest are kept, with names.', mark: 'castle', floor: 'garden', open: () => {} },
+  { id: 'koi', name: 'Feed the koi', where: 'Japanese garden, by bus', who: 'Everybody', blurb: 'Throw a handful where you click and the nearest koi come. Kin, the golden koi, comes up only now and then: be the one he eats from.', mark: 'fish', floor: 'garden', open: () => {} },
+  { id: 'morris', name: "Nine men's morris", where: 'The ski lodge, by bus', who: '2 players', blurb: 'The old tavern game at the table by the window. Lay your nine, then move them; three in a row takes a piece. Down to two and you lose. Wins are kept on the trophy shelf.', mark: 'checkers', floor: 'lodge', open: () => {} },
+  { id: 'roulette', name: 'Roulette', where: 'The speakeasy, by bus', who: 'Everybody at the table', blurb: 'Lay your chips on numbers, colours and dozens; one spin for the whole table. 1,000 play chips to start, kept for good.', mark: 'chips', floor: 'speakeasy', open: () => {} },
+  { id: 'blackjack', name: 'Blackjack', where: 'The speakeasy, by bus', who: 'Up to 5 against the dealer', blurb: 'Hit, stand, double or split. The dealer stands on 17 and a blackjack pays 3 to 2.', mark: 'chips', floor: 'speakeasy', open: () => {} },
+  { id: 'slots', name: 'The slots', where: 'The speakeasy, by bus', who: '3 machines', blurb: 'Pull the handle and watch the reels stop one by one. Three sevens is the jackpot.', mark: 'chips', floor: 'speakeasy', open: () => {} },
+  { id: 'lazyriver', name: 'Float the lazy river', where: 'The lazy river, by bus', who: 'Up to 10 tubes', blurb: 'Grab a tube and let the current take you round. Paddle as each stroke\'s ring dies away: the beat quickens on the straights and slows round the bends. Pick your line, dodge the waterfall, time the bucket. Every lap is counted; the fastest are kept.', mark: 'plunge', floor: 'river', open: () => {} },
+  { id: 'duckrace', name: 'The duck race', where: 'The lazy river, by bus', who: 'Everybody, a duck each', blurb: 'Drop a numbered rubber duck off the bridge and cheer it round one lap. Pure luck; the champion duck stands on the tiki bar counter.', mark: 'fish', floor: 'river', open: () => {} },
+  { id: 'kites', name: 'Kite flying', where: 'The park, by bus', who: 'Up to 4 kites at once', blurb: 'Take a kite off the stand on the big lawn and get it up. Pull in through the lulls, let it run in the gusts, and never pull into a big one. The higher and longer it flies, the rougher the wind aloft. The longest flights are kept, and the highest reeled in safely (a kite lost to a snap banks no height); kites that meet tangle.', mark: 'target', floor: 'park', open: () => {} },
+  { id: 'ducks', name: 'Feed the ducks', where: 'The park, by bus', who: 'Everybody', blurb: 'Throw bread where you click on the pond and the nearest ducks come paddling over. The swan comes now and then and takes what he likes.', mark: 'fish', floor: 'park', open: () => {} },
+  { id: 'soccer', name: 'Soccer', where: 'The soccer field, by bus', who: '1 to 5 a side', blurb: 'Pick up a red or a blue bib at the halfway line and play: W A S D to run, Space to kick, held for harder (too long and it sails over the bar). In your own box you are the keeper. First to five or five minutes; goals and wins are kept.', mark: 'volley', floor: 'soccer', open: () => {} },
+  { id: 'librarychess', name: 'Chess in the library', where: 'The library, down the stairs', who: '2 players', blurb: 'The table on the rug in the middle of the room. Sit in a chair to play; the game waits on the table if you walk off, and wins go up on the brass plaque.', mark: 'chess', floor: 'library', open: () => {} },
+  // down the stairs (the recording studio): picking it takes you there
+  { id: 'beatmachine', name: 'The beat machine', where: 'Recording studio, down the stairs', who: 'Everybody together', blurb: 'One step sequencer for the whole room: six drums, a bass and keys in one key, sixteen or thirty-two steps, four patterns to chain. Everybody hears it in time; bounce the best to the tape shelf.', mark: 'reel', floor: 'studio', open: () => {} },
 ];
 function playAway(g: Away) {
   // only the one picked is open large; then back to the room, and down (or out) there if not there already
@@ -445,22 +481,24 @@ function GameIcon({ kind }: { kind: GameKind }) {
   return <Mark name={kind} />;      // (chess, checkers, go, four, mahjong: plain grey marks like the rest of the list)
 }
 /** Every game, in one list: the card table's (picked here, played here), then the game room's and cornhole (picking one
- *  goes there). While the card table has a game on it, that one says so and opens it, and the others wait for it. */
-function Picker({ onTable }: { onTable: () => void }) {
-  const t = useStore((s) => s.table);
-  const busy = t?.kind && t.phase !== 'over' ? t.kind : null;
+ *  goes there). Every card-table game has a table of its own, so all of them are open all the time: one that is being
+ *  played, or has somebody sat waiting, says so and opens as it is; any other is set up afresh for whoever picks it. */
+function Picker() {
+  const tables = useStore((s) => s.tables);
   return (
     <div className="g-picker">
       <div className="g-tiles">
-        {KINDS.map((k) => (
-          <button key={k} className={`g-tile${busy === k ? ' on' : ''}`} disabled={!!busy && busy !== k} title={busy && busy !== k ? `The card table has ${GAME_NAMES[busy]} on it` : undefined}
-            onClick={() => (busy === k ? onTable() : (gameOp('pick', { kind: k }), onTable()))}>
-            <GameIcon kind={k} />
-            <b>{GAME_NAMES[k]}</b>
-            <small>Card table · {BLURB[k][0]}</small>
-            {busy === k ? <em>{t?.phase === 'lobby' ? 'Taking seats: join in' : 'On now: watch or play'}</em> : <span>{BLURB[k][1]}</span>}
-          </button>
-        ))}
+        {KINDS.map((k) => {
+          const t = tables[k], live = tableLive(t);
+          return (
+            <button key={k} className={`g-tile${live ? ' on' : ''}`} onClick={() => (live ? showTable(k) : gameOp('pick', { kind: k }))}>
+              <GameIcon kind={k} />
+              <b>{GAME_NAMES[k]}</b>
+              <small>Card table · {BLURB[k][0]}</small>
+              {live ? <em>{t?.phase === 'lobby' ? 'Taking seats: join in' : 'On now: watch or play'}</em> : <span>{BLURB[k][1]}</span>}
+            </button>
+          );
+        })}
         {AWAY.map((g) => (
           <button key={g.id} className="g-tile" onClick={() => playAway(g)}>
             <Mark name={g.mark} />
@@ -470,7 +508,7 @@ function Picker({ onTable }: { onTable: () => void }) {
           </button>
         ))}
       </div>
-      <p className="g-quiet">The card table plays one game at a time, here. The game room's are down in the basement, cornhole out at the campsite, fishing at the lake, beer pong, horseshoes and bocce in the backyard, sudoku in the bathroom: picking one takes you there.</p>
+      <p className="g-quiet">Every card-table game has a table of its own, here: any of them can be going at once. The game room's are down in the basement, cornhole out at the campsite, fishing at the lake, beer pong, horseshoes and bocce in the backyard, sudoku in the bathroom: picking one takes you there.</p>
     </div>
   );
 }
@@ -506,7 +544,7 @@ function Lobby({ t }: { t: GameTable }) {
       </div>
       <div className="g-acts">
         <button className="primary big" disabled={!ready} onClick={() => gameOp('start')} title={why}>Start</button>
-        <button onClick={() => gameOp('pick', { kind: null })}>Pick another game</button>
+        <button onClick={() => showTable(null)} title="Back to the list of games. This table stays as it is.">All games</button>
       </div>
       {kind === 'mahjong' && <p className="g-quiet">New to it? Press <b>How to play</b> at the top, then start a game against the computer: the coach explains each turn.</p>}
       <p className="g-quiet">{why || (exact && filled < t.seats.length ? 'Empty seats will be played by the computer.' : kind === 'rummy' && filled < 4 ? 'Empty seats are left out.' : 'Ready when you are.')}</p>
@@ -536,10 +574,18 @@ export function Games() {
   const users = useStore((s) => s.users);
   const [k, setK] = useState(2);
   const [guide, setGuide] = useState(false);
-  // the list of games, or the card table's game (shown to begin with if one is set up or going)
-  const [atTable, setAtTable] = useState(() => !!useStore.getState().table?.kind);
-  const table = atTable && !!t?.kind;
-  useWatching(table ? 'table' : null);       // (watching a game at the card table: "Spectating Chess")
+  // The list of games, or one game's table: the one I was last at, or, coming in fresh, one I hold a seat at (a game
+  // being played before one still waiting).
+  const kind = useStore((s) => s.tableKind);
+  useEffect(() => {
+    const s = useStore.getState();
+    if (s.tableKind) return;
+    const mine = (Object.values(s.tables) as GameTable[]).filter((x) => x.kind && x.you >= 0 && x.phase !== 'over');
+    const first = mine.find((x) => x.phase === 'playing') ?? mine[0];
+    if (first?.kind) showTable(first.kind);
+  }, []);
+  const table = !!kind && !!t?.kind;
+  useWatching(table ? 'table' : null, kind ?? '');       // (watching a game at its table: "Spectating Chess")
   const area = useRef<HTMLDivElement>(null);
   useEffect(() => { gameOp('sync'); }, []);         // in case a change was missed while this was shut
   // Everything here is sized in whole steps (2 to 6 screen dots to a sprite dot, as many as fit), so the pixel art stays
@@ -561,16 +607,16 @@ export function Games() {
     <section className="games-view" style={{ '--k': k } as CSSProperties}>
       <header className="bar">
         <h2><Icon name="gamepad" /> Play Games</h2>
-        {table && <nav className="g-tabs"><button onClick={() => setAtTable(false)}>All games</button></nav>}
+        {table && <nav className="g-tabs"><button onClick={() => showTable(null)}>All games</button></nav>}
         <small>{table ? about : 'Cards and board games at the table, the game room downstairs, and the games outside'}</small>
         {table && t?.kind === 'mahjong' && <button onClick={() => setGuide(!guide)} title="The tiles, the sets, a turn, claiming, winning and the points">How to play</button>}
         {table && playing && t.you >= 0 && t.bots && <SureButton onSure={() => gameOp('stand')} title="Get up from the table. The computer plays your cards on, and you can take the seat back.">Leave my seat</SureButton>}
         {table && playing && (t.you >= 0 || noneHere) && <SureButton onSure={() => gameOp('end')} title="Stop this game for everyone and go back to the seats">End the game</SureButton>}
-        <button onClick={() => useStore.setState({ view: { kind: 'hangout' } })}>Back to the room</button>
+        <button className="icon" title="Close the games (back to the room)" onClick={() => useStore.setState({ view: { kind: 'hangout' } })}><Icon name="close" /></button>
       </header>
       <div className="g-area" ref={area}>
         <Scale.Provider value={k}>
-        {!table ? <Picker onTable={() => setAtTable(true)} />
+        {!table ? <Picker />
           : !t ? <p className="g-quiet">Setting the table…</p>
           : t.phase === 'lobby' || !g ? <Lobby t={t} />
           : (
