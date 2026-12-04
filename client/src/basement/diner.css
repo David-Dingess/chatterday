@@ -1,0 +1,151 @@
+/* The diner (diner.tsx). Everything is in the room's own dots. */
+.diner-sun, .diner-night, .diner-pane, .diner-heat, .diner-tube, .diner-clock, .diner-regs, .diner-steam, .diner-word, .diner-ding, .diner-plate,
+.diner-ticket, .diner-gum, .diner-note, .diner-dusk, .diner-spill, .diner-neon, .diner-bulbs, .diner-bulbs i, .diner-glow, .diner-fall, .diner-ripple,
+.diner-bubble, .diner-hot, .diner-panel, .diner-bit, .diner-smoke, .diner-view { position: absolute; display: block; }
+.diner-sun, .diner-night, .diner-pane, .diner-heat, .diner-tube, .diner-clock, .diner-regs, .diner-steam, .diner-word, .diner-ding, .diner-plate,
+.diner-ticket, .diner-gum, .diner-note, .diner-dusk, .diner-spill, .diner-neon, .diner-bulbs, .diner-glow, .diner-fall, .diner-ripple, .diner-bubble,
+.diner-bit, .diner-smoke { pointer-events: none; }
+
+/* by day: the light through the windows falling across the booths and the floor */
+.diner-sun { mix-blend-mode: screen; background: linear-gradient(170deg, rgba(255, 248, 220, 0.45), rgba(255, 244, 210, 0.12) 55%, transparent 85%);
+  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }
+/* at night: the windows' panes dark (night.png: drawn with the picture) */
+.diner-night { background: url(/basement/diner/night.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; transition: opacity 2s linear; }
+/* the rain on the panes: streaks running down, drops on the glass */
+.diner-pane { overflow: hidden; opacity: 0.8; }
+.diner-pane.rain { background-color: rgba(80, 92, 112, 0.28); background-image:
+  repeating-linear-gradient(97deg, transparent 0 5px, rgba(200, 220, 240, 0.35) 5px 5.6px, transparent 5.6px 11px),
+  radial-gradient(circle at 20% 30%, rgba(230, 240, 255, 0.5) 0 0.6px, transparent 0.9px) 0 0 / 7px 9px;
+  animation: diner-run 1.6s linear infinite; }
+.diner-pane.snow { background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 0.6px, transparent 0.9px) 0 0 / 9px 8px; animation: diner-snow 6s linear infinite; }
+@keyframes diner-run { from { background-position: 0 0, 0 0; } to { background-position: 2px 22px, 0 4px; } }
+@keyframes diner-snow { from { background-position: 0 0; } to { background-position: 6px 40px; } }
+
+/* the heat lamps' glow on the shelf, the neon tube's */
+.diner-heat { mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 150, 60, 0.55), rgba(255, 120, 40, 0.18) 60%, transparent);
+  animation: diner-warm 3s ease-in-out infinite alternate; }
+@keyframes diner-warm { from { opacity: 0.75; } to { opacity: 1; } }
+.diner-tube { mix-blend-mode: screen; background: rgba(255, 120, 190, 0.5); filter: blur(1.2px); animation: diner-buzz 9s steps(1) infinite; }
+
+.diner-clock { left: 0; top: 0; overflow: visible; }
+
+/* the Regulars' names on the felt board, in its white plastic letters */
+.diner-regs { box-sizing: border-box; padding: 1px 1px 0; display: flex; flex-direction: column; gap: 1px; overflow: hidden; font-family: VT323, monospace; font-size: 5px; line-height: 5px;
+  letter-spacing: 0.1px; color: #f4f0e6; white-space: nowrap; }
+.diner-regs b { font-weight: 400; color: #ffd23a; }
+.diner-regs .none { color: #9a96a0; text-align: center; margin-top: 4px; }
+
+/* steam off the coffee */
+.diner-steam { width: 4px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), transparent);
+  animation: diner-rise 2.7s ease-out infinite; }
+.diner-steam.small { width: 3px; height: 7px; animation-duration: 2.2s; }
+@keyframes diner-rise { 0% { transform: translate(0, 4px) scale(0.6); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translate(1.5px, -8px) scale(1.4); opacity: 0; } }
+
+/* the plates (drawn from plates.png: a row a dish, whole, half eaten, done, burnt) */
+.diner-plate { background: url(/basement/diner/plates.png) 0 0 / 126px 144px no-repeat; image-rendering: pixelated; }
+.diner-ticket { width: 8px; height: 9px; background: linear-gradient(#fffdf4, #f2ecd8); border: 0.5px solid #8a8070; border-radius: 0.5px; box-shadow: 0.5px 0.5px 0 rgba(0, 0, 0, 0.35);
+  animation: diner-bob 1.2s ease-in-out infinite alternate; }
+.diner-ticket::before { content: ''; position: absolute; left: 1.5px; right: 1.5px; top: 2px; height: 0.8px; background: #c8262e; box-shadow: 0 2px 0 #8a8a92, 0 4px 0 #8a8a92; }
+.diner-ticket.grill { border-color: #e07a20; box-shadow: 0 0 2px rgba(255, 140, 40, 0.8); }
+@keyframes diner-bob { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+
+/* words: over the flat-top as the cook works, and the bell's DING */
+.diner-word, .diner-ding { transform: translateX(-50%); font-size: 6px; font-weight: 800; line-height: 1; white-space: nowrap; color: #ffb0a0;
+  text-shadow: 1px 1px 0 #1c1c22, -1px 0 0 #1c1c22, 0 -1px 0 #1c1c22, 1px 0 0 #1c1c22; animation: diner-up 1.4s ease-out forwards; }
+.diner-word.good { color: #9affb0; }
+.diner-ding { color: #ffe070; font-size: 7px; animation-duration: 0.9s; }
+@keyframes diner-up { from { transform: translate(-50%, 3px); opacity: 0; } 12% { transform: translate(-50%, 0); opacity: 1; } 70% { opacity: 1; } to { transform: translate(-50%, -7px); opacity: 0; } }
+
+/* a gumball out of the machine: down the chute, out, a bounce and a roll */
+.diner-gum { width: 3px; height: 3px; border-radius: 50%; box-shadow: inset -0.6px -0.6px 0 rgba(0, 0, 0, 0.3), inset 0.5px 0.5px 0 rgba(255, 255, 255, 0.6); animation: diner-gum 2.2s forwards; }
+@keyframes diner-gum {
+  0% { transform: translate(0, -2px); opacity: 0; } 10% { opacity: 1; transform: translate(0, 0); }
+  30% { transform: translate(2px, 8px); animation-timing-function: ease-in; } 42% { transform: translate(5px, 26px); animation-timing-function: ease-out; }
+  52% { transform: translate(8px, 22px); animation-timing-function: ease-in; } 62% { transform: translate(11px, 26px); }
+  90% { transform: translate(20px, 27px); opacity: 1; } 100% { transform: translate(22px, 27px); opacity: 0; } }
+
+.diner-note { font-size: 7px; color: #ffd890; text-shadow: 0 0 2px #ff8a2a; animation: diner-notes 2.7s ease-out infinite; }
+@keyframes diner-notes { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(6px, -18px); opacity: 0; } }
+
+/* outside at night: dark, holes where the lights are */
+.diner-dusk { background: rgb(6, 8, 24); transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.diner-spill { mix-blend-mode: screen; background: radial-gradient(ellipse 60% 70% at 50% 10%, rgba(255, 214, 150, 0.45), rgba(255, 200, 130, 0.12) 60%, transparent 85%); }
+/* the neon: the sign's own letters and arrow lit (neon.png), a glow, a flicker now and then */
+.diner-neon { background: url(/basement/diner/neon.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated;
+  filter: drop-shadow(0 0 1px #ff5a80) drop-shadow(0 0 3px rgba(255, 70, 110, 0.75)); animation: diner-buzz 11s steps(1) infinite; }
+@keyframes diner-buzz { 0%, 71%, 73%, 75%, 100% { opacity: 1; } 72%, 74% { opacity: 0.4; } }
+.diner-bulbs { left: 0; top: 0; width: 0; height: 0; }
+.diner-bulbs i { width: 2px; height: 2px; border-radius: 50%; background: #fff4c0; box-shadow: 0 0 3px 1px rgba(255, 210, 110, 0.8); animation: diner-chase 1s steps(3) infinite; }
+@keyframes diner-chase { 0% { opacity: 1; } 100% { opacity: 0.25; } }
+.diner-glow { mix-blend-mode: screen; border-radius: 40%; background: radial-gradient(closest-side, rgba(255, 70, 110, 0.4), rgba(255, 70, 110, 0.12) 60%, transparent); }
+
+/* the rain outside, and the rings it makes in the puddles */
+.diner-fall.rain { background: repeating-linear-gradient(100deg, transparent 0 6px, rgba(190, 210, 235, 0.32) 6px 6.5px, transparent 6.5px 13px); background-size: 13px 18px; animation: diner-fall 0.45s linear infinite; }
+.diner-fall.snow { background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 0.7px, transparent 1px) 0 0 / 11px 10px; animation: diner-flake 5s linear infinite; }
+@keyframes diner-fall { from { background-position: 0 0; } to { background-position: -3px 18px; } }
+@keyframes diner-flake { from { background-position: 0 0; } to { background-position: 8px 50px; } }
+.diner-ripple { width: 8px; height: 3px; border-radius: 50%; border: 0.5px solid rgba(220, 230, 255, 0.6); animation: diner-ring 1.3s ease-out infinite; }
+@keyframes diner-ring { from { transform: scale(0.2); opacity: 0.9; } to { transform: scale(1.4); opacity: 0; } }
+
+.diner-bubble { transform: translate(-50%, -100%); max-width: 120px; width: max-content; padding: 2px 4px; font-size: 5.5px; font-weight: 600; line-height: 1.3; color: #2a1a14;
+  background: #fffbe8; border: 1px solid #c8a040; border-radius: 3px; animation: diner-say 6s ease-out forwards; }
+@keyframes diner-say { from { opacity: 0; } 5% { opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
+
+.diner-hot { cursor: pointer; }
+.diner-mine { border-radius: 2px; }
+
+/* the pieces on the flat-top, in the room */
+.diner-bit { width: 12px; height: 5px; border-radius: 50%; border: 0.4px solid rgba(20, 10, 6, 0.8); }
+.diner-bit.grilled { border-radius: 1px; width: 10px; }
+.diner-smoke { width: 3px; height: 6px; border-radius: 50%; background: radial-gradient(closest-side, rgba(200, 200, 210, 0.7), transparent); animation: diner-rise 1.4s ease-out infinite; }
+
+/* the panels: the menu, the Regulars */
+.diner-panel { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 180px; padding: 5px 7px 6px; box-sizing: border-box; font-size: 6px; line-height: 1.35; color: #2a1a1a;
+  background: #fbf6e8; border: 1.5px solid #c8262e; border-radius: 3px; box-shadow: 0 0 0 1px #f2f6fa, 0 3px 10px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 2px; }
+.diner-panel h4 { margin: 0 0 2px; font-family: VT323, monospace; font-size: 11px; font-weight: 400; line-height: 1; color: #c8262e; letter-spacing: 0.5px; text-align: center; }
+.diner-panel .tip { margin: 1px 0; font-size: 5.5px; color: #6a5a50; }
+.diner-panel > span { display: flex; gap: 4px; align-items: baseline; }
+.diner-panel > span em { font-style: normal; font-weight: 700; min-width: 48px; color: #8a2a1a; }
+.diner-panel > span b { font-weight: 500; }
+.diner-panel .none { color: #8a7a70; }
+.diner-panel .dishes { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.diner-panel .dishes button { display: flex; align-items: center; gap: 2px; padding: 1px 3px 1px 1px; font: inherit; font-size: 6px; font-weight: 700; color: #2a1a1a; text-align: left;
+  background: #fff; border: 0.5px solid #d8c8b0; border-radius: 2px; cursor: pointer; }
+.diner-panel .dishes button:hover:not(:disabled) { background: #fff2d0; border-color: #c8262e; }
+.diner-panel .dishes button:disabled { opacity: 0.55; cursor: default; }
+.diner-panel .dishes i { width: 18px; height: 18px; flex: none; margin: -3px 0; background: url(/basement/diner/plates.png) 0 0 / 126px 144px no-repeat; image-rendering: pixelated; }
+.diner-panel .dishes span { flex: 1; }
+.diner-panel .dishes em { font-style: normal; color: #a07a10; font-family: VT323, monospace; font-size: 7px; }
+
+/* the grill, close up */
+/* (full view: it fills the room, as the arcade's machines and the game room's games do) */
+.diner-view { left: 4px; right: 4px; top: 4px; bottom: 4px; display: flex; flex-direction: column; background: #16141a; border: 1px solid #5a626c; border-radius: 3px; box-shadow: 0 0 0 1px #c8cfd8, 0 4px 12px rgba(0, 0, 0, 0.6); }
+.diner-view .dv-screen { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: pointer; }
+.diner-view canvas { display: block; position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
+.diner-view .dv-hint { display: block; padding: 1px 10px; background: #22202a; text-align: center; font-style: normal; font-family: VT323, monospace; font-size: 7px; line-height: 1.1; color: #fff4c8;
+  text-shadow: 1px 1px 0 #000; pointer-events: none; padding: 0 10px; }
+.diner-view .dv-done { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 10px; text-align: center;
+  font-size: 6px; color: #e8ecf4; background: rgba(12, 12, 16, 0.92); border: 1px solid #c8262e; border-radius: 3px; cursor: default; white-space: nowrap; }
+.diner-view .dv-done b { font-family: VT323, monospace; font-size: 13px; font-weight: 400; color: #ffd23a; line-height: 1; }
+.diner-view .dv-done .pts { font-family: VT323, monospace; font-size: 9px; color: #9affb0; }
+.diner-view .dv-done .row { display: flex; gap: 3px; margin-top: 2px; }
+.diner-view button { font: inherit; font-size: 5px; font-weight: 800; padding: 1px 4px; color: #1c1c22; background: #f2c230; border: 0; border-radius: 1.5px; cursor: pointer; }
+.diner-view button.off { background: #c8ccd6; }
+.diner-view button:hover { filter: brightness(1.12); }
+.diner-view .dv-bar { display: flex; align-items: center; gap: 5px; padding: 2px 4px; white-space: nowrap; font-size: 5.5px; color: #c8ccd8; background: linear-gradient(#22202a, #141218); border-top: 1px solid #3a3a46; }
+.diner-view .dv-bar b { font-family: VT323, monospace; font-size: 8px; font-weight: 400; color: #9affb0; }
+.diner-view .dv-bar b.bad { color: #ff9a8a; }
+.diner-view .dv-title { font-family: VT323, monospace; font-size: 8px; color: #ff6a74; letter-spacing: 0.5px; }
+.diner-view .dv-bar button { margin-left: auto; background: #c8ccd6; }
+
+/* the grill's board: amber LED letters, dim when nobody is cooking */
+.diner-led { position: absolute; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; padding: 0 2px; overflow: hidden; white-space: nowrap;
+  font-family: VT323, monospace; font-size: 6px; line-height: 5.6px; letter-spacing: 0.2px; color: rgba(255, 170, 60, 0.55); text-shadow: 0 0 1.5px rgba(255, 140, 40, 0.6); pointer-events: none; }
+.diner-led.on { color: #ffb040; }
+.diner-led b { font-weight: 400; color: #ffe070; }
+/* a shift over, said over the pass for everybody */
+.diner-end { position: absolute; display: block; transform: translateX(-50%); padding: 1.5px 4px; font-size: 6px; font-weight: 800; white-space: nowrap; color: #fff4c8; pointer-events: none;
+  background: rgba(20, 16, 24, 0.85); border: 0.5px solid #c8262e; border-radius: 2px; animation: diner-say 7s ease-out forwards; }
+.diner-end.best { color: #ffe070; border-color: #ffd23a; box-shadow: 0 0 4px rgba(255, 210, 60, 0.7); }
+/* the bus stop, lit at night */
+.diner-stoplight { position: absolute; display: block; pointer-events: none; mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 236, 190, 0.45), rgba(255, 220, 160, 0.12) 60%, transparent); }

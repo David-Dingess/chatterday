@@ -127,16 +127,26 @@ function listen() {
 }
 
 // ── drawing: pixel cards, chips ──
-const SUIT_PX: Record<string, string[]> = {
-  H: ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
-  D: ['...X...', '..XXX..', '.XXXXX.', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
-  S: ['...X...', '..XXX..', '.XXXXX.', 'XXXXXXX', 'XXXXXXX', '.X.X.X.', '..XXX..'],
-  C: ['..XXX..', '..XXX..', 'X.XXX.X', 'XXXXXXX', 'X.XXX.X', '...X...', '..XXX..'],
+// the suits as smooth shapes (they were 7x7 pixel blocks), each drawn in a unit square and scaled to the card
+const SUIT_PATH: Record<string, string> = {
+  H: 'M.5 .97C.38 .82 .03 .62 .03 .34C.03 .13 .17 .03 .3 .03C.41 .03 .47 .1 .5 .2C.53 .1 .59 .03 .7 .03C.83 .03 .97 .13 .97 .34C.97 .62 .62 .82 .5 .97Z',
+  D: 'M.5 .02Q.63 .3 .86 .5Q.63 .7 .5 .98Q.37 .7 .14 .5Q.37 .3 .5 .02Z',
+  S: 'M.5 .02C.63 .22 .97 .38 .97 .62C.97 .79 .85 .87 .73 .87C.63 .87 .56 .82 .53 .75C.54 .86 .6 .93 .7 .98L.3 .98C.4 .93 .46 .86 .47 .75C.44 .82 .37 .87 .27 .87C.15 .87 .03 .79 .03 .62C.03 .38 .37 .22 .5 .02Z',
+  C: 'M.5 .55C.52 .78 .59 .92 .71 .98L.29 .98C.41 .92 .48 .78 .5 .55Z',
 };
+const SUIT_2D: Record<string, Path2D> = {};
 const red = (c: string) => c[1] === 'H' || c[1] === 'D';
-function suit(c: CanvasRenderingContext2D, s: string, x: number, y: number, p: number, col: string) {
-  c.fillStyle = col;
-  SUIT_PX[s].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === 'X') c.fillRect(Math.round(x + i * p), Math.round(y + j * p), Math.ceil(p), Math.ceil(p)); });
+/** A suit `size` px square with its top left at (x, y). */
+function suit(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, col: string) {
+  const path = (SUIT_2D[s] ??= new Path2D(SUIT_PATH[s]));
+  c.save(); c.translate(x, y); c.scale(size, size); c.fillStyle = col;
+  c.fill(path);
+  if (s === 'C') {                                        // (the club's three leaves, and the knot where they meet)
+    c.beginPath();
+    for (const [cx, cy, r] of [[0.5, 0.26, 0.22], [0.25, 0.58, 0.22], [0.75, 0.58, 0.22], [0.5, 0.52, 0.14]]) { c.moveTo(cx + r, cy); c.arc(cx, cy, r, 0, Math.PI * 2); }
+    c.fill();
+  }
+  c.restore();
 }
 function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
@@ -163,9 +173,9 @@ function drawCard(c: CanvasRenderingContext2D, x: number, y: number, w: number, 
     const col = red(card) ? '#c8202a' : '#1a1a22';
     c.fillStyle = col; c.font = `${Math.round(w * 0.46)}px VT323, monospace`; c.textAlign = 'left'; c.textBaseline = 'top';
     c.fillText(card[0] === 'T' ? '10' : card[0], x + w * 0.1, y + w * 0.02);
-    suit(c, card[1], x + w * 0.1, y + w * 0.44, w / 26, col);
-    const p = w / 13;
-    suit(c, card[1], x + w / 2 - p * 3.5, y + h * 0.5, p, col);
+    suit(c, card[1], x + w * 0.1, y + w * 0.46, w * 0.26, col);
+    const big = w * 0.5;
+    suit(c, card[1], x + w / 2 - big / 2, y + h * 0.48, big, col);
   }
   c.strokeStyle = 'rgba(30,20,20,0.75)'; c.lineWidth = 1; roundRect(c, x + 0.5, y + 0.5, w - 1, h - 1, r); c.stroke();
   c.restore();

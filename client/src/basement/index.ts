@@ -15,8 +15,9 @@ import type { ComponentType } from 'react';
 import { create } from 'zustand';
 import type { SpriteRow } from '../sprites';
 
-/** A floor asked for from outside the room (Play Games' Game Room tab): the room takes the stairs there. */
-export const goFloor = create<{ to: string | null }>()(() => ({ to: null }));
+/** A floor asked for from outside the room (Play Games' Game Room tab): the room takes the stairs there. home: the
+ *  Go Home button, landing at the top of the stairs in the hangout room wherever they were. */
+export const goFloor = create<{ to: string | null; home?: boolean }>()(() => ({ to: null }));
 
 /** game: whoever sits there is playing (the gaming pose, facing the way the seat does). only: a spot a game sends its
  *  players and watchers to (client/src/basement/spots.ts), never handed to somebody just about in the room. */
@@ -49,7 +50,7 @@ export type FitGame = { Room?: ComponentType<FitProps>; Side?: ComponentType<Fit
   body?: (uid: string, seat: string, x: number, y: number) => FitBody | null;
   /** steer: where somebody is just now when the fit-out moves them itself, not by walking them along the floor's paths
    *  (the mower, driven straight wherever it is pushed); null leaves them to the room. Asked every frame. */
-  steer?: (uid: string) => { x: number; y: number } | null };
+  steer?: (uid: string) => { x: number; y: number; moving?: boolean } | null };
 export type Fit = FitLayout & { game: FitGame };
 
 const layouts = import.meta.glob<{ LAYOUT: FitLayout }>('./*.gen.ts', { eager: true });
@@ -64,9 +65,37 @@ for (const [file, mod] of Object.entries(layouts)) {
 export const FIT_LIST = Object.values(FITS).filter((f) => !f.outdoors).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 /** The outdoors: each out of a door in the room upstairs (things.door: the campsite out of the east wall, the backyard
  *  out of the west). */
-export const DOORS: Fit[] = Object.values(FITS).filter((f) => f.outdoors && f.things.door).sort((a, b) => a.order - b.order);
+// (a door of the house is one with a foot to come in by: a scene may call something of its own `door` too, as the
+//  diner's own front door is, and taking that for a way out of the house crashed the room for everybody upstairs)
+export const DOORS: Fit[] = Object.values(FITS).filter((f) => f.outdoors && !Array.isArray(f.things.door) && f.things.door?.foot).sort((a, b) => a.order - b.order);
+/** The bus. Out of the front door is the front yard ('street': scripts/basement/street.py), and at its kerb the bus stop.
+ *  Every scene with things.bus is a stop on the route (scripts/basement/_bus_art.py): its way out (its stairs) is its own
+ *  bus stop, and its things.back is the stop in the front yard, so whoever rides home steps off there. BUS_STOPS is the
+ *  route in the order the stop's menu lists it; busAsk is that menu, open at a point in the room (the room draws it:
+ *  components/Clubhouse.tsx), asked for by a click on a stop (the room's own, for a scene's way out; the front yard's
+ *  page, for the stop at its kerb). */
+export const BUS_HOME = 'street';
+export const BUS_STOPS: Fit[] = Object.values(FITS).filter((f) => f.outdoors && f.things.bus).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+export const busAsk = create<{ at: { x: number; y: number } | null }>()(() => ({ at: null }));
 /** Where each person on my floor is drawn just now (their feet) and the frames they are in: kept by the room every frame,
  *  for a fit-out's own drawing to follow them (the mower in front of whoever pushes it, a cigarette's smoke). */
 /** first, frames, ms: the frames they are stepping through (for what is laid over them to keep step); el: their element
  *  (its first child is the sprite, whose animation says which of those frames is showing). */
-export const drawn = new Map<string, { x: number; y: number; row: string; flip: boolean; first?: number; frames?: number; ms?: number; el?: HTMLElement }>();
+export const drawn = new Map<string, { x: number; y: number; row: string; flip: boolean; first?: number; frames?: number; ms?: number; el?: HTMLElement; muzzle?: [number, number] }>();
+
+/** A fit-out that arms people itself says so here: on `floor`, these are the guns in people's hands
+ *  (a style for client/src/guns.ts gunPic, by person), in place of the Nerf guns; `run` is how much quicker than a walk
+ *  they move, steered with W A S D; `frozen`: I cannot move just now (down). The room draws the guns and steers me; the
+ *  fit-out does its own shooting (the room's click does nothing there), says where I am to its own server (the room
+ *  sends no `place` for my steps there) and where everybody else is (its `steer`). '' : no floor does. */
+export const held = create<{ floor: string; guns: Record<string, number>; run: number; frozen: boolean }>()(() => ({ floor: '', guns: {}, run: 1, frozen: false }));
+/** A sip or a bite asked for now (performance.now() of the click), by person: the room lifts what they hold to their
+ *  mouth at once, rather than in its own time (the gas station's slushie, clicked to drink). */
+export const lifted = new Map<string, number>();
+/** How far what somebody holds has been eaten (0, 1 or 2 thirds), when a fit-out counts the bites itself (the go-kart
+ *  snack shack's food): the room shows that picture, rather than going by how long it has been held. */
+export const eaten = new Map<string, number>();
+/** Which way each person armed by a fit-out is pointing (radians on the picture), as it last heard. */
+export const aimed = new Map<string, number>();
+/** And how far round from that a bat being swung is just now (radians: the room adds it; gone when it is done). */
+export const swung = new Map<string, number>();

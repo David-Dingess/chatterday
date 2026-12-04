@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { FitProps } from './index';
 import { TrophyRack } from '../achievements';
+import { NerfRack } from '../nerf';
+import { goFloor } from './index';
+import { send, useStore } from '../store';
 
 /** The trophy rack on the back wall, between the broom and the bulb's cord (room dots, its top left): achievements.tsx. */
 const RACK = { x: 226, y: 34 };
@@ -150,11 +153,12 @@ function Controllers({ pads, seats, seated, couch }: { pads: Pad[]; seats: FitPr
   );
 }
 
-export function Room({ layout, seated }: FitProps) {
+export function Room({ layout, seated, mini }: FitProps) {
   const pads = layout.things.pads as Pad[] | undefined;
   const controllers = <>
     {pads ? <Controllers pads={pads} seats={layout.seats} seated={seated} couch={(layout.things.couch as number[]) ?? []} /> : null}
     <TrophyRack x={RACK.x} y={RACK.y} />
+    <NerfRack mini={!!mini} />
   </>;
   const at = layout.things.screen as number[] | undefined;
   const [clip, setClip] = useState<[number, number, number, number] | false | null>(null);

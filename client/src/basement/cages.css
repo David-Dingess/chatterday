@@ -1,0 +1,113 @@
+/* The batting cages (cages.tsx). Everything is in the room's own dots. */
+.cages-arm, .cages-ball, .cages-ball-shadow, .cages-bat, .cages-signglow, .cages-bulbs, .cages-bulbs i, .cages-count, .cages-word, .cages-sum, .cages-hot,
+.cages-shakes, .cages-shake, .cages-token, .cages-score, .cages-dusk, .cages-glow, .cages-window, .cages-last, .cages-catch, .cages-view, .cages-panel { position: absolute; display: block; }
+
+/* the machines' arms, the balls, the bats: frames of their sheets, placed by the page every frame */
+.cages-arm { background: url(/basement/cages/arm.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; }
+.cages-ball { left: 0; top: 0; background: url(/basement/cages/ball.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; will-change: transform; }
+.cages-ball-shadow { left: 0; top: 0; width: 5px; height: 2px; border-radius: 50%; background: rgba(12, 22, 14, 0.9); pointer-events: none; will-change: transform; transform-origin: 50% 50%; }
+.cages-bat { left: 0; top: 0; width: 96px; height: 66px; image-rendering: pixelated; pointer-events: none; will-change: transform; }
+.cages-token { left: 0; top: 0; background: url(/basement/cages/token.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; }
+
+/* the HOME RUN sign, lit up when one hits it */
+.cages-signglow { pointer-events: none; opacity: 0; transition: opacity 0.12s; border-radius: 2px; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(255, 240, 160, 0.95), rgba(255, 190, 80, 0.55) 60%, rgba(255, 140, 40, 0));
+  box-shadow: 0 0 6px 3px rgba(255, 210, 110, 0.6); animation: cages-flash 0.18s steps(2) infinite; }
+@keyframes cages-flash { from { filter: brightness(1.3); } to { filter: brightness(0.8); } }
+
+/* the bulbs round the speed boards: chasing, quicker while somebody bats */
+.cages-bulbs { left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.cages-bulbs i { width: 1px; height: 1px; background: #ffe9a0; animation: cages-chase 1.44s linear infinite; }
+.cages-bulbs.fast i { animation-duration: 0.6s; }
+.cages-bulbs.lit i { box-shadow: 0 0 2px 1px rgba(255, 220, 120, 0.7); }
+@keyframes cages-chase { 0%, 60% { opacity: 0.25; } 70%, 90% { opacity: 1; } 100% { opacity: 0.25; } }
+
+/* the count over a cage, the word for each pitch, the round summed up */
+.cages-count { transform: translateX(-50%); font-family: VT323, monospace; font-size: 7px; line-height: 1; padding: 0 2px; color: #ffd84a; background: rgba(12, 14, 20, 0.78);
+  border-radius: 1px; white-space: nowrap; pointer-events: none; }
+.cages-word { transform: translateX(-50%); font-size: 7px; font-weight: 700; line-height: 1; white-space: nowrap; color: #f4f1e6; pointer-events: none;
+  text-shadow: 1px 1px 0 #1c1c22, -1px 0 0 #1c1c22, 0 -1px 0 #1c1c22, 1px 0 0 #1c1c22; animation: cages-rise 1.6s ease-out forwards; }
+.cages-word.homer { color: #ffd84a; font-size: 9px; }
+.cages-word.liner, .cages-word.fly, .cages-word.grounder { color: #8affa0; }
+.cages-word.whiff, .cages-word.take { color: #ff9a8a; }
+@keyframes cages-rise { from { transform: translate(-50%, 4px); opacity: 0; } 12% { transform: translate(-50%, 0); opacity: 1; } 75% { opacity: 1; } to { transform: translate(-50%, -6px); opacity: 0; } }
+.cages-sum { transform: translateX(-50%); font-size: 6px; font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; padding: 2px 4px; color: #f4f1e6;
+  background: rgba(14, 16, 24, 0.85); border: 1px solid #ffd84a; border-radius: 2px; pointer-events: none; }
+
+/* the nets shaking where a ball hit them */
+.cages-shakes { left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.cages-shake { pointer-events: none; background: repeating-linear-gradient(45deg, rgba(220, 226, 232, 0.55) 0 1px, transparent 1px 4px); }
+
+/* the scoreboard: who is batting where, and the records */
+.cages-score { display: flex; flex-direction: column; padding: 1px 2px; gap: 0; pointer-events: none; font-family: VT323, monospace; font-size: 6px; line-height: 5.4px; color: #e8ecf4; overflow: hidden; }
+.cages-score span { display: flex; white-space: nowrap; overflow: hidden; gap: 2px; }
+.cages-score em { font-style: normal; color: #ffd84a; width: 13px; flex: none; }
+.cages-score b { font-weight: 400; margin-left: auto; color: #8affa0; }
+.cages-score i { font-style: normal; color: #ffb02a; width: 13px; text-align: right; flex: none; }
+.cages-score s { text-decoration: none; opacity: 0.55; }
+.cages-score span.rec { color: #f4f1e6; }
+.cages-score span.rec:first-of-type, .cages-score span.rec { border-top: 0; }
+.cages-score span:nth-child(5) { margin-top: 1px; padding-top: 1px; border-top: 1px solid #2a3a30; }
+.cages-score.lit { text-shadow: 0 0 2px rgba(200, 220, 255, 0.55); }
+.cages-score.lit b { text-shadow: 0 0 2px rgba(110, 255, 140, 0.8); }
+
+/* night: dark, with holes where the lamps throw their light; the lamps and the shack's window glowing */
+.cages-dusk { background: rgb(6, 10, 34); pointer-events: none; transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.cages-glow { pointer-events: none; mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 250, 230, 0.9), rgba(255, 230, 170, 0.3) 45%, transparent); }
+.cages-window { pointer-events: none; mix-blend-mode: screen; background: linear-gradient(rgba(255, 200, 110, 0.75), rgba(255, 176, 90, 0.55)); }
+
+.cages-last { left: 50%; top: 3px; transform: translateX(-50%); font-size: 6px; font-weight: 400; line-height: 1; padding: 2px 4px; background: rgba(0, 0, 0, 0.72); color: #f2e6cc;
+  border-radius: 2px; white-space: nowrap; pointer-events: none; }
+.cages-hot { cursor: pointer; }
+.cages-catch { cursor: crosshair; }
+
+/* the view from the plate, while I am in a box: beside the cages, away from mine (cages 1-2 on the right, 3-4 on the
+   left). Its canvas is pixel art the page draws a whole number of screen pixels to the dot, and sizes itself (its width
+   and height are set by the page to exactly that): nothing here may scale or smooth it */
+.cages-view { inset: 0; display: flex !important; flex-direction: column; padding: 0; background: #0c0f18; color: #c8d0e0; font-size: 5px; line-height: 1.2; cursor: crosshair; overflow: hidden; }
+.cages-view.small { top: auto; }
+.cages-view .cv-screen { position: relative; flex: 1 1 auto; overflow: hidden; border-bottom: 1px solid #2a3248; }
+.cages-view canvas { display: block; position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
+.cages-view .cv-bar { display: flex; align-items: center; gap: 4px; padding: 2px 3px; white-space: nowrap; background: linear-gradient(#161b2a, #0c0f18); }
+.cages-view .cv-bar > span { display: flex; align-items: baseline; gap: 1.5px; }
+.cages-view .cv-bar b { font-family: VT323, monospace; font-size: 7.5px; font-weight: 400; color: #ffd84a; }
+.cages-view .cv-cage { font-family: VT323, monospace; font-size: 7px; color: #ffd84a; padding: 0 2px; background: #05060a; border: 0.5px solid #3a4258; border-radius: 1px; letter-spacing: 0.2px; }
+.cages-view .cv-pips { gap: 1px !important; align-items: center !important; }
+.cages-view .cv-pips i { display: block; width: 3px; height: 3px; border-radius: 50%; background: #2c3346; box-shadow: inset 0 0 0 0.4px #46506a; }
+.cages-view .cv-pips i.now { background: #e8ecf4; animation: cages-blink 0.6s steps(2) infinite; }
+.cages-view .cv-pips i.hit { background: #6ee88a; }
+.cages-view .cv-pips i.hr { background: #ffd84a; box-shadow: 0 0 1.5px #ffd84a; }
+.cages-view .cv-pips i.foul { background: #d8a048; }
+.cages-view .cv-pips i.miss { background: #e05a4e; }
+@keyframes cages-blink { from { opacity: 1; } to { opacity: 0.35; } }
+.cages-view .cv-big { position: absolute; left: 0; right: 0; top: 30px; white-space: nowrap; text-align: center; font-family: VT323, monospace; font-size: 17px; font-weight: 400; line-height: 0.9;
+  letter-spacing: 0.3px; color: #f4f1e6; pointer-events: none; text-shadow: 1px 1px 0 #1a1228, 1px 0 0 #1a1228, -1px 0 0 #1a1228, 0 1px 0 #1a1228, 0 -1px 0 #1a1228;
+  animation: cages-pop 1.6s steps(8) forwards; }
+.cages-view .cv-big.homer { color: #ffd84a; font-size: 22px; text-shadow: 1px 1px 0 #3a1a00, 1px 0 0 #3a1a00, -1px 0 0 #3a1a00, 0 1px 0 #3a1a00, 0 -1px 0 #3a1a00; }
+.cages-view .cv-big.liner, .cages-view .cv-big.fly, .cages-view .cv-big.grounder { color: #8affa0; }
+.cages-view .cv-big.foul, .cages-view .cv-big.tip { color: #ffd08a; }
+.cages-view .cv-big.whiff, .cages-view .cv-big.take { color: #ff9a8a; }
+.cages-view .cv-big small { display: block; margin-top: 1px; font-size: 8px; letter-spacing: 0; color: #e8ecf4; }
+@keyframes cages-pop { from { transform: scale(0.6); opacity: 0; } 10% { transform: scale(1.08); opacity: 1; } 20% { transform: scale(1); } 80% { opacity: 1; } to { opacity: 0; } }
+.cages-view .cv-done { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px 10px; text-align: center;
+  font-size: 7px; font-weight: 800; color: #f4f1e6; background: rgba(12, 15, 24, 0.88); border: 1px solid #ffd84a; border-radius: 2px; cursor: default; white-space: nowrap; }
+.cages-view .cv-done-small { position: static; transform: none; padding: 2px; border: 0; border-top: 1px solid #2a3248; border-radius: 0; background: none; }
+.cages-view button { font: inherit; font-size: 5px; font-weight: 800; padding: 1px 4px; color: #1c1c22; background: #f2c230; border: 0; border-radius: 1.5px; cursor: pointer; }
+.cages-view .cv-bar button { background: #c8ccd6; }
+.cages-view .cv-bar button:first-of-type { margin-left: auto; }
+.cages-view button:hover { filter: brightness(1.12); }
+.cages-view .cv-hint { display: block; position: absolute; left: 0; right: 0; top: 1.5px; text-align: center; font-style: normal; font-family: VT323, monospace; font-size: 7px; line-height: 1; white-space: nowrap;
+  color: #fdf6d8; pointer-events: none; text-shadow: 0.5px 0.5px 0 #1a1228, -0.5px 0 0 #1a1228, 0 -0.5px 0 #1a1228; }
+
+/* the records' panel */
+.cages-panel { left: 50%; top: 24px; transform: translateX(-50%); width: 180px; padding: 6px 9px 8px; color: #f4f1e6; background: rgba(14, 16, 24, 0.94); border: 1px solid #1e5a36;
+  box-shadow: 0 0 0 1px #ffd84a, 2px 3px 0 rgba(0, 0, 0, 0.4); font-size: 7px; line-height: 1.35; cursor: pointer; }
+.cages-panel h4 { margin: 0 0 2px; font-size: 7.5px; color: #ffd84a; letter-spacing: 0.4px; text-transform: uppercase; }
+.cages-panel span + h4 { margin-top: 5px; }
+.cages-panel span { display: flex; gap: 4px; white-space: nowrap; }
+.cages-panel em { font-style: normal; color: #ffd84a; width: 8px; }
+.cages-panel b { margin-left: auto; font-weight: 400; color: #8affa0; }
+.cages-panel i { color: #b8b4a8; font-style: normal; font-size: 6px; }
+.cages-panel span.me { color: #ffe9a0; }
+.cages-panel span.none { opacity: 0.6; }
+.cages-panel p { margin: 5px 0 0; color: #b8c4dc; white-space: normal; }

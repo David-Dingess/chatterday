@@ -1,0 +1,11 @@
+/* The scenes' music players (ScenePlayer.tsx): the picture (still, or keeping the beat while the Player plays), the
+   notes rising off it, and the spot to click (a pointer, no box). */
+.scene-player, .scene-note, .scene-player-hot { position: absolute; display: block; }
+.scene-player, .scene-note { pointer-events: none; }
+.scene-player { background-repeat: no-repeat; background-position: var(--a) 0; image-rendering: pixelated; }
+.scene-player.on { animation: scene-player-beat 0.5s steps(1, end) infinite; }
+@keyframes scene-player-beat { 0% { background-position: var(--b) 0; } 50% { background-position: var(--a) 0; } }
+.scene-player-hot { cursor: pointer; }
+.scene-note { font-size: 7px; line-height: 1; color: #fff8d8; text-shadow: 0 0 2px #2a1a3a; animation: scene-note 2.7s linear infinite; }
+@keyframes scene-note { from { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } to { transform: translate(6px, -22px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scene-player.on, .scene-note { animation: none; } .scene-note { opacity: 0.8; } }

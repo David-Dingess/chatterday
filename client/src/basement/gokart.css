@@ -1,0 +1,101 @@
+/* The go-kart track (gokart.tsx). Everything is in the room's own dots. */
+.gokart-kart, .gokart-tag, .gokart-skids, .gokart-smoke, .gokart-lamp, .gokart-chequer, .gokart-led, .gokart-board, .gokart-dusk,
+.gokart-glow, .gokart-pool, .gokart-window, .gokart-race, .gokart-results, .gokart-last, .gokart-catch, .gokart-hot, .gokart-hud, .gokart-panel { position: absolute; display: block; }
+
+/* the karts: a frame of karts.png each, placed by the page every frame */
+.gokart-kart .gokart-near { position: absolute; display: none; will-change: auto; }
+.gokart-driver { position: absolute; left: 0; top: 0; width: 48px; display: none; image-rendering: pixelated; transform-origin: 24px 0; }
+.gokart-kart { left: 0; top: 0; background: url(/basement/gokart/karts.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; will-change: transform; }
+.gokart-tag { left: 0; top: 0; font-size: 5px; line-height: 1; font-weight: 700; padding: 1px 2px; color: #f4f1e6; background: rgba(16, 18, 26, 0.72); border-radius: 2px;
+  white-space: nowrap; pointer-events: none; will-change: transform; transition: opacity 0.2s; }
+.gokart-skids, .gokart-smoke { left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
+
+/* the race lights on the gantry: dark until lit */
+.gokart-lamp { width: 3px; height: 4px; border-radius: 1px; pointer-events: none; }
+.gokart-lamp.red { background: #ff3a2a; box-shadow: 0 0 3px 1px rgba(255, 70, 40, 0.85), 0 0 8px 2px rgba(255, 60, 30, 0.45); }
+.gokart-lamp.green { background: #4aff6a; box-shadow: 0 0 3px 1px rgba(80, 255, 110, 0.85), 0 0 9px 3px rgba(60, 255, 90, 0.5); }
+.gokart-lamp.open { background: #3ac85a; box-shadow: 0 0 2px 0.5px rgba(70, 230, 100, 0.6), 0 0 6px 1px rgba(60, 220, 90, 0.3); }
+.gokart-chequer { width: 12px; height: 9px; pointer-events: none; transform-origin: 0 100%;
+  background: repeating-conic-gradient(#1c1c22 0 25%, #f4f4ee 0 50%) 0 0 / 3px 3px; border-left: 1px solid #8a6a46; animation: gokart-wave 0.5s ease-in-out infinite alternate; }
+@keyframes gokart-wave { from { transform: skewY(-8deg) scaleX(0.9); } to { transform: skewY(6deg) scaleX(1); } }
+
+/* the track record, in lamps on the timing tower */
+.gokart-led { display: flex; align-items: center; justify-content: center; font-family: VT323, monospace; font-size: 9px; line-height: 1; color: #ffb02a; letter-spacing: 0.5px;
+  text-shadow: 0 0 2px rgba(255, 150, 30, 0.8); pointer-events: none; }
+/* after dark (drawn over the dark): glowing */
+.gokart-led.lit { color: #ffc24a; text-shadow: 0 0 2px rgba(255, 160, 40, 1), 0 0 5px rgba(255, 140, 30, 0.7); }
+/* the best laps, on the leaderboard's panel */
+.gokart-board { display: flex; flex-direction: column; justify-content: flex-start; padding: 0 2px; pointer-events: none; font-family: VT323, monospace; font-size: 6px; line-height: 5.6px;
+  color: #e8ecf4; }
+.gokart-board span { display: flex; white-space: nowrap; overflow: hidden; }
+.gokart-board em { font-style: normal; color: #ffd84a; width: 5px; flex: none; }
+.gokart-board b { font-weight: 400; margin-left: auto; padding-left: 2px; color: #8affa0; }
+.gokart-board span.me { color: #ffe9a0; }
+.gokart-board.lit { text-shadow: 0 0 2px rgba(200, 220, 255, 0.55); }
+.gokart-board.lit b { text-shadow: 0 0 2px rgba(110, 255, 140, 0.8); }
+.gokart-board span.none { opacity: 0.6; justify-content: center; margin-top: 10px; }
+
+/* night: dark, with holes where the floodlights throw their light; the lamp banks glowing */
+.gokart-dusk { background: rgb(6, 10, 34); pointer-events: none; transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.gokart-pool { pointer-events: none; mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(200, 215, 255, 0.16), rgba(190, 205, 255, 0.07) 60%, transparent); }
+.gokart-glow { pointer-events: none; mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(250, 252, 255, 0.9), rgba(220, 230, 255, 0.35) 45%, transparent); }
+.gokart-window { pointer-events: none; mix-blend-mode: screen; background: linear-gradient(rgba(255, 200, 110, 0.75), rgba(255, 176, 90, 0.55)); }
+
+/* the race as it stands, and its result */
+.gokart-race { right: 8px; bottom: 44px; display: flex; flex-direction: column; gap: 1px; padding: 3px 5px; font-size: 6px; line-height: 1.1; font-weight: 700; color: #f4f1e6;
+  background: rgba(14, 16, 24, 0.82); border: 1px solid #f2c230; border-radius: 2px; pointer-events: none; }
+.gokart-race span { font-weight: 400; }
+.gokart-results { left: 50%; top: 60px; transform: translateX(-50%); min-width: 130px; padding: 5px 8px 6px; color: #f4f1e6; background: rgba(14, 16, 24, 0.92);
+  border: 1px solid #f4f4ee; box-shadow: 0 0 0 1px #1c1c22, 2px 3px 0 rgba(0, 0, 0, 0.4); font-size: 7px; line-height: 1.3; pointer-events: auto; }
+.gokart-results h4, .gokart-panel h4 { margin: 0 0 3px; font-size: 8px; color: #ffd84a; letter-spacing: 0.4px; text-transform: uppercase; }
+.gokart-results span, .gokart-panel span { display: flex; gap: 4px; white-space: nowrap; }
+.gokart-results em, .gokart-panel em { font-style: normal; color: #ffd84a; width: 8px; }
+.gokart-results b, .gokart-panel b { margin-left: auto; font-weight: 400; color: #8affa0; }
+.gokart-results i, .gokart-panel i { color: #b8b4a8; font-style: normal; }
+.gokart-last { left: 50%; top: 3px; transform: translateX(-50%); font-size: 6px; font-weight: 400; line-height: 1; padding: 2px 4px; background: rgba(0, 0, 0, 0.72); color: #f2e6cc;
+  border-radius: 2px; white-space: nowrap; pointer-events: none; }
+
+/* the HUD, while I drive: one strip along the pavement at the foot of the picture, clear of the paddock and the track */
+.gokart-hud { right: 4px; bottom: 2px; height: 23px; display: flex; align-items: stretch; padding: 1px 2px; font-size: 5px; line-height: 1; color: #8a92a8;
+  background: rgba(12, 14, 22, 0.86); border: 1px solid #3a4258; border-radius: 3px; box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.4); cursor: default; white-space: nowrap; }
+.gokart-hud span { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; padding: 0 4px; border-left: 1px solid #262c3c; }
+.gokart-hud span:first-child { border-left: 0; }
+.gokart-hud b { font-family: VT323, monospace; font-size: 9px; font-weight: 400; color: #ffd84a; line-height: 7px; }
+.gokart-hud .spd { flex-direction: row; align-items: baseline; gap: 1px; min-width: 30px; }
+.gokart-hud .spd b { font-size: 14px; color: #fff; line-height: 10px; }
+.gokart-hud .cur b { min-width: 24px; text-align: center; }
+.gokart-hud .keys { color: #6a7288; line-height: 6px; }
+.gokart-hud .btns { gap: 2px; padding-right: 0; }
+.gokart-hud button { font: inherit; font-size: 6px; font-weight: 700; padding: 1px 5px; color: #1c1c22; background: #f2c230; border: 0; border-radius: 2px; cursor: pointer; }
+.gokart-hud .btns button:last-child { background: #c8ccd2; }
+.gokart-hud button:disabled { opacity: 0.4; cursor: default; }
+.gokart-hud .pad { flex-direction: row; gap: 2px; }
+.gokart-hud .pad button { width: 16px; padding: 0; background: #3a4258; color: #e8ecf4; font-size: 7px; touch-action: none; user-select: none; }
+.gokart-hud .flash { position: absolute; left: 0; right: 0; bottom: calc(100% + 3px); border: 0; font-size: 7px; font-weight: 700; color: #ffd84a;
+  text-shadow: 1px 1px 0 #1c1c22, -1px 0 0 #1c1c22, 0 -1px 0 #1c1c22; transition: opacity 0.3s; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { .gokart-hud .pad { display: none; } }
+
+/* the leaderboard's panel */
+.gokart-panel { left: 50%; top: 30px; transform: translateX(-50%); width: 168px; padding: 6px 9px 8px; color: #f4f1e6; background: rgba(14, 16, 24, 0.94); border: 1px solid #1f4aa8;
+  box-shadow: 0 0 0 1px #ffd84a, 2px 3px 0 rgba(0, 0, 0, 0.4); font-size: 7px; line-height: 1.35; cursor: pointer; }
+.gokart-panel span.me { color: #ffe9a0; }
+.gokart-panel span.none { opacity: 0.6; }
+.gokart-panel h4 + span { margin-top: 1px; }
+.gokart-panel span + h4 { margin-top: 5px; }
+.gokart-panel p { margin: 5px 0 0; color: #b8c4dc; }
+
+.gokart-catch { cursor: default; }
+.gokart-hot { cursor: pointer; }
+
+/* the snack shack: its menu, and the food in people's hands (food.png: a row a dish, a frame a bite) */
+.gokart-food, .gokart-menu { position: absolute; display: block; }
+/* (what the shack sold me is drawn in my hand by the room: this is only the place to click on it, over my chest, for a bite) */
+.gokart-food { width: 12px; height: 16px; }
+.gokart-food.mine { cursor: pointer; }
+.gokart-menu { display: flex; flex-direction: column; gap: 2px; padding: 4px 5px 5px; color: #f4f1e6; background: rgba(14, 16, 24, 0.94); border: 1px solid #d8282e;
+  box-shadow: 0 0 0 1px #f4f4ee, 2px 3px 0 rgba(0, 0, 0, 0.4); font-size: 7px; line-height: 1; }
+.gokart-menu h4 { margin: 0 0 2px; font-size: 7px; color: #ffd84a; letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap; }
+.gokart-menu button { display: flex; align-items: center; gap: 3px; font: inherit; font-size: 7px; padding: 1px 4px 1px 1px; color: #1c1c22; background: #f4f1e6; border: 0;
+  border-radius: 2px; cursor: pointer; white-space: nowrap; }
+.gokart-menu button:hover { background: #ffd84a; }
+.gokart-menu button i { display: block; flex: none; background: url(/basement/gokart/food.png) 0 0 no-repeat; image-rendering: pixelated; }

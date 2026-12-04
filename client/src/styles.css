@@ -46,6 +46,10 @@ input[type='color'] { width: 34px; height: 28px; padding: 0; border: 1px solid v
 .row.spread { justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--line); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; }
 .grid2 label, .hotkey { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+/* Settings → my entrance / exit sound: the list, then Listen and Upload beside it */
+.own-sound { align-items: end; }
+.own-sound-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.grid2 .own-sound-tools label.btn { display: inline-flex; flex-direction: row; font-size: inherit; color: inherit; }
 .vol { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); margin: 8px 0; }
 .toggle { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; cursor: pointer; }
 .toggle input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); }
@@ -85,7 +89,7 @@ main > section { flex: 1; display: flex; flex-direction: column; min-height: 0; 
 .voicebar-title { display: flex; align-items: center; gap: 8px; } .voicebar-title b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live, .pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex: none; }
 .pulse { background: var(--warn); animation: pulse 1s infinite; }
-.voicebar-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.voicebar-buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }      /* (however many there are: no screen button on an iPad, a camera one where there can be) */
 .voicebar-buttons button { font-size: 17px; padding: 7px 0; }
 .voicebar-buttons button.on { background: color-mix(in srgb, var(--danger) 30%, var(--raised)); border-color: var(--danger); }
 .mebar { border-top: 1px solid var(--line); padding: 10px; display: flex; align-items: center; gap: 10px; background: color-mix(in srgb, var(--panel) 80%, var(--bg)); }
@@ -174,8 +178,6 @@ main > section { flex: 1; display: flex; flex-direction: column; min-height: 0; 
 
 /* ── soundboard dock (bottom of the main area) ── */
 .dock { flex: none; display: flex; align-items: stretch; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--line); background: var(--panel); min-height: 60px; }
-.dock.closed { width: 100%; justify-content: flex-start; border: none; border-top: 1px solid var(--line); border-radius: 0; min-height: 0; padding: 5px 14px; color: var(--muted); font-size: 12px; background: var(--panel); }
-.dock.closed span { margin-left: auto; }
 .dock-side { display: flex; flex-direction: column; justify-content: center; gap: 6px; flex: none; width: 200px; line-height: 1.25; } .dock-side small { font-size: 11px; margin-top: -4px; }
 /* As tall as the height dragged with the grip, or the column on the right if that is taller: never taller because of
    the sounds in it (`contain: size`), which scroll inside it instead. */
@@ -192,9 +194,8 @@ main > section { flex: 1; display: flex; flex-direction: column; min-height: 0; 
 .dock-favs { flex: 0 0 100%; display: flex; align-items: center; gap: 8px; margin: 2px 0; color: var(--muted); font-size: 13px; }
 .dock-favs::before { content: ''; flex: 1; border-top: 1px solid var(--line); }
 .dock-sounds .empty { padding: 4px 0; }
-.dock-draft { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; }
+.dock-draft { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .dock-tools { display: flex; align-items: center; gap: 6px; }
-.dock-tools > .icon { margin-left: auto; }
 .dock-vol { display: flex; align-items: center; gap: 6px; width: 100%; color: var(--muted); } .dock-vol input { flex: 1; min-width: 0; }
 .sound { position: relative; display: inline-flex; }
 .sound > button:first-child { padding: 5px 11px 5px 8px; gap: 6px; border-radius: 999px; }
@@ -218,9 +219,19 @@ button.link { background: none; border: none; padding: 0; color: var(--accent); 
 /* ── streams: grid, focus and full screen ── */
 .stage { background: var(--bg); }
 .tiles { flex: 1; min-height: 0; display: grid; gap: 10px; padding: 12px; grid-auto-rows: minmax(0, 1fr); }
+.tiles > .tile { grid-column: span 2; }      /* (two half-columns to a picture: Hangout.tsx, Tiles) */
 .tile { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: #000; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
 .tile .frame { flex: 1; min-height: 0; display: grid; cursor: pointer; }
 .tile video { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+/* my own camera, as a mirror would show it (to me only) */
+video.as-mirror { transform: scaleX(-1); }
+.tile-bar b .px, .thumb span .px { vertical-align: -1px; color: var(--muted); }
+/* my camera, small, in the voice bar for as long as it is on */
+.cam-self { display: flex; align-items: center; gap: 8px; padding: 4px; text-align: left; border-color: var(--danger); }
+.cam-self video { flex: none; width: 76px; aspect-ratio: 16 / 9; object-fit: cover; background: #000; border-radius: 3px; }
+.cam-self span { min-width: 0; display: flex; flex-direction: column; }
+.cam-self b { color: var(--danger); font-weight: 400; }
+.cam-self small { display: flex; align-items: center; gap: 4px; color: var(--live); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--panel); }
 .tile-bar b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-bar label { display: flex; align-items: center; gap: 6px; width: 150px; }
@@ -250,7 +261,7 @@ button.link { background: none; border: none; padding: 0; color: var(--accent); 
 .club { position: relative; flex: none; overflow: hidden; border-radius: 3px; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5); isolation: isolate; }
 .club-base { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 .club > i, .rig > i { position: absolute; display: block; }
-.club-over { background: url(/clubhouse/over.png) no-repeat; pointer-events: none; }
+.club-over { background: url(./clubhouse-over.png) no-repeat; pointer-events: none; }      /* (in src, so each build names it anew: make-clubhouse.py) */
 .rig-fan { width: 6px; height: 6px; border-radius: 50%; border: 1px solid #2a2c3a; box-sizing: border-box; }
 .club-screen { position: absolute; display: grid; gap: 1px; overflow: hidden; background: transparent; }
 .club-screen.n0 { pointer-events: none; }
@@ -290,7 +301,11 @@ button.link { background: none; border: none; padding: 0; color: var(--accent); 
 .member-row { width: 100%; display: flex; align-items: center; gap: 8px; justify-content: flex-start; text-align: left; background: none; border: none; box-shadow: none; padding: 2px 4px; color: var(--text); }
 .member-row:disabled { opacity: 1; cursor: default; }
 .member-row > span { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.05; overflow: hidden; }
-.member-row b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; } .member-row small { overflow: hidden; text-overflow: ellipsis; }
+.member-row b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; } .member-row small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a status too long for the row: it scrolls slowly to its end and back, a pause at each (components/ui.tsx Scroller) */
+small.scroller { text-overflow: clip; } small.scroller > span { display: inline-block; white-space: nowrap; animation: scroller var(--dur, 6s) ease-in-out infinite alternate; }
+@keyframes scroller { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--scroll, 0)); } }
+@media (prefers-reduced-motion: reduce) { small.scroller > span { animation: none; } small.scroller { text-overflow: ellipsis; } }
 .voice-member.out { opacity: 0.55; filter: grayscale(1); } .voice-member.asleep { opacity: 0.3; }
 .voice-member .person-vols { padding: 0 6px 6px 30px; }
 .voice-member .tidy-status { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 6px 6px 30px; }
@@ -314,7 +329,10 @@ b, strong { font-weight: 400; color: color-mix(in srgb, var(--accent) 45%, #fff)
 a { color: var(--accent); }
 ::selection { background: var(--accent); color: var(--accent-text); }
 ::-webkit-scrollbar-thumb { background: var(--line); border: 0; }
-.px { display: inline-block; flex: none; background: currentColor; -webkit-mask-image: url(/icons.png); -webkit-mask-repeat: no-repeat; image-rendering: pixelated; vertical-align: -2px; }
+/* (the sheet sits beside this file, so the build puts it inside the stylesheet: it can never be an older copy than
+   the page that counts its icons. At /icons.png, Cloudflare told phones to keep it four hours, and every icon added
+   in that time drew all the others out of place: 2026-11-22) */
+.px { display: inline-block; flex: none; background: currentColor; -webkit-mask-image: url(./icons.png); -webkit-mask-repeat: no-repeat; image-rendering: pixelated; vertical-align: -2px; }
 button, .btn { background: var(--panel); border: 2px solid var(--line); padding: 2px 10px; box-shadow: 2px 2px 0 #000; }
 button:hover:not(:disabled), .btn:hover { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 button:hover:not(:disabled) b, button:hover:not(:disabled) small { color: inherit; }
@@ -346,33 +364,6 @@ input[type='color'] { border: 2px solid var(--line); }
 /* room to miss by: the picker counts as under the pointer for a little way all round it */
 .quick::before { content: ''; position: absolute; inset: -14px; z-index: -1; }
 /* a photo off the clubhouse wall, opened up: as large as fits, even where the file itself is smaller */
-.lightbox.figurine { cursor: default; }
-.figurine-card { position: relative; display: grid; justify-items: center; gap: 14px; padding: 26px 30px 22px; background: linear-gradient(#ffd1e3, #ff9fc4); border: 4px solid #281824; border-radius: 6px; box-shadow: 6px 6px 0 #281824; max-width: 92vw; }
-.figurine-x { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; background: #fff5fa; color: #281824; border: 3px solid #281824; border-radius: 4px; font-weight: 800; }
-/* as big as the window lets her be: its height, less the card's edges and the button under her, or its width at her shape (4:5) */
-.figurine-card { --fig-h: min(calc(100vh - 150px), calc((96vw - 76px) * 1.25)); padding: 20px 30px 16px; gap: 10px; max-width: 98vw; }
-.figurine-pic { display: grid; place-items: center; height: var(--fig-h); width: calc(var(--fig-h) * 0.8); }
-.figurine-pic canvas { image-rendering: pixelated; height: var(--fig-h); width: calc(var(--fig-h) * 0.8); }
-.figurine-statue.shake { animation: figurine-shake 1.6s ease-in forwards; }
-.figurine-statue.white { animation: figurine-white 0.7s ease-out forwards; }
-@keyframes figurine-shake {
-  0%, 18%, 34%, 52% { transform: none; }
-  4%, 12% { transform: translateX(-3px) rotate(-1deg); } 8% { transform: translateX(3px) rotate(1deg); }
-  22%, 30% { transform: translateX(-6px) rotate(-2deg); } 26% { transform: translateX(6px) rotate(2deg); }
-  56%, 64%, 72%, 80%, 88%, 96% { transform: translateX(-9px) rotate(-3deg) scale(1.02); }
-  60%, 68%, 76%, 84%, 92% { transform: translateX(9px) rotate(3deg) scale(1.02); }
-  100% { transform: scale(1.04); filter: brightness(1.6) drop-shadow(0 0 12px #fff); }
-}
-@keyframes figurine-white {
-  from { transform: scale(1.04); filter: brightness(1.6) drop-shadow(0 0 12px #fff); }
-  to { transform: scale(1.08); filter: brightness(0) invert(1) drop-shadow(0 0 30px #fff); }
-}
-.figurine-lol { font-size: calc(var(--fig-h) * 0.55); line-height: 1; animation: figurine-lol 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both, figurine-wobble 0.9s ease-in-out 0.5s infinite; }
-@keyframes figurine-lol { from { transform: scale(0.2); opacity: 0; filter: brightness(0) invert(1); } to { transform: scale(1); opacity: 1; filter: none; } }
-@keyframes figurine-wobble { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
-.figurine-go { background: #e23048; color: #fff; border: 3px solid #281824; font-weight: 700; padding: 8px 16px; }
-.figurine-go:disabled { opacity: 0.6; }
-.figurine-busted { margin: 0; max-width: 320px; text-align: center; color: #281824; font-weight: 800; font-size: 19px; line-height: 1.3; }
 .lightbox.wall img { width: min(92vw, 1200px); height: min(92vh, 1200px); max-width: none; max-height: none; object-fit: contain; }
 .club-screen .feed small { font-size: 6px !important; }
 .club .tag, .club .say { letter-spacing: 0; }
@@ -398,6 +389,8 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .club-wrap.cropped { background: #0a0810; }
 .club-dark { position: absolute; inset: 0; z-index: 25; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
 .club-dark.on { opacity: 1; pointer-events: auto; transition-duration: 0.2s; }
+/* (sent to another floor by a status: a slower, softer fade out; it comes back up at the usual pace) */
+.club-dark.on.slow { transition-duration: 0.32s; transition-timing-function: ease-in; }
 .fit-tv { position: absolute; image-rendering: pixelated; pointer-events: none; filter: saturate(1.15) brightness(1.1); }
 .fit-pads { position: absolute; pointer-events: none; overflow: visible; shape-rendering: crispEdges; }
 .fit-tv-clip { position: absolute; max-width: none; image-rendering: auto; }
@@ -584,6 +577,11 @@ button.sure { background: var(--danger) !important; border-color: var(--danger) 
 /* ── doing things in the room: the list you get by clicking somebody, and the little effects ── */
 .hangout:not(.mini) .actor { cursor: pointer; }
 .act-menu { position: absolute; display: flex; flex-direction: column; gap: 1px; padding: 2px; min-width: 56px; background: #000; border: 1px solid var(--accent); box-shadow: 2px 2px 0 #000; }
+/* the stairs' and the bus stop's lists of places: four rows shown (Clubhouse's menuRows), the rest scroll with a bar
+   down the side, the heading held at the top */
+.act-menu.stairs-menu { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--accent) #111; }
+.act-menu.stairs-menu.scrolls { overflow-y: scroll; }
+.act-menu.stairs-menu > b { position: sticky; top: -2px; background: #000; z-index: 1; }
 .act-menu b { font-size: 7px; line-height: 1; padding: 1px 2px 2px; color: var(--accent); font-weight: 400; letter-spacing: 0; white-space: nowrap; }
 .act-menu button { font-size: 7px; line-height: 1; letter-spacing: 0; padding: 2px 3px; border-width: 1px; box-shadow: none; justify-content: flex-start; }
 .act-menu button:active:not(:disabled) { transform: none; }
@@ -676,6 +674,7 @@ input.bday { width: 84px !important; text-align: center; }
 .member-tools button.kick:hover:not(:disabled), .member-tools button.kick.sure { border-color: var(--danger); color: var(--danger); }
 .member-tools button.sure { font-size: 13px !important; padding: 1px 5px; }
 .member-tools button.on { border-color: var(--accent); color: var(--accent); }
+/* (my own row, in a voice chat: the soundboard, the games and the Browser, the same size as the tools on other people's rows) */
 .dm-new { margin-left: 6px; background: var(--accent); color: var(--accent-text); font-style: normal; font-size: 14px; padding: 0 5px; vertical-align: 2px; }
 .dm-title { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: var(--accent); color: var(--accent-text); }
 .dm-title b { color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dm-title button { font-size: 16px; padding: 0 8px; flex: none; }
@@ -785,15 +784,23 @@ input.bday { width: 84px !important; text-align: center; }
 .yard-cover.fog { background: rgba(214, 220, 232, 0.45); }
 .yard-cover.flash { background: #fff; opacity: 0; animation: flash 8s steps(1) infinite; }
 
-/* ── the left panel: the two voice chats side by side, and "Where are you?" as one button that opens upwards ── */
-.sidebar .chan-pair { display: flex; gap: 4px; }
-.sidebar .chan-pair .chan { flex: 1; min-width: 0; font-size: 22px; padding: 6px 6px; gap: 6px; white-space: nowrap; overflow: hidden; }
+/* ── the left panel: its buttons two to a row (an odd one left over at the end gets a row to itself), and "Where are you?" as one button that opens upwards ── */
+.sidebar .chan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 4px; }
+.sidebar .chan-grid .chan { min-width: 0; margin-bottom: 0; font-size: 22px; padding: 6px 6px; gap: 6px; white-space: nowrap; overflow: hidden; }
+.sidebar .chan-grid .chan.wide, .sidebar .chan-grid .chan:nth-child(odd):is(:last-child, :has(+ .wide)) { grid-column: 1 / -1; }
+/* A badge in half a row: the button's picture (and the "Chat" of Text Chat) makes room for it, and it gives way before
+   the name does (a long game's name is cut short, "Games" is not). A button with a row to itself keeps everything. */
+.chan-grid .chan:has(em):not(.wide, :nth-child(odd):is(:last-child, :has(+ .wide))) :is(.glyph, .rest) { display: none; }
+.chan-grid .chan .glyph { line-height: 1; }      /* (the # of Text Chat is a letter, not a picture: without this its row stands taller than the others) */
+.chan-grid .chan .name { flex: none; }
+.chan-grid .chan em { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .where { position: relative; flex: none; padding: 6px 8px; border-top: 2px solid var(--line); }
 .where-now { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 4px 10px; }
 .where-now small { color: var(--muted); flex: none; } .where-now span { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; color: var(--accent); white-space: nowrap; overflow: hidden; }
 /* (hovered, the button fills with the app colour: the place named on it must not stay that colour too) */
 .where-now:hover:not(:disabled) span { color: inherit; }
 .where-list { position: absolute; left: 8px; right: 8px; bottom: calc(100% - 4px); z-index: 30; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px; background: #000; border: 2px solid var(--accent); box-shadow: 4px 4px 0 #000; }
+.where-list button:first-child { grid-column: 1 / -1; }      /* I'm here: a row of its own */
 .where-list button { justify-content: flex-start; gap: 6px; padding: 3px 8px; white-space: nowrap; } .where-list button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
 /* ── the bar over a private chat is in the accent colour: its button needs its own dark face to be read ── */
@@ -838,11 +845,11 @@ button.icon.muted::after { content: ''; position: absolute; left: 50%; top: 50%;
   .vol-pop { display: inline-flex; }
   .where-list { grid-template-columns: 1fr; }                      /* one column: two would stick out past the panel */
   .where-now small { display: none; }                              /* room for where you actually are */
-  .chan-pair .chan .glyph { display: none; }
-  .chan-pair .chan { font-size: 20px; justify-content: center; }
+  .chan-grid .chan .glyph { display: none; }
+  .chan-grid .chan { font-size: 20px; justify-content: center; }
 }
 @container side (max-width: 250px) {
-  .chan-pair .rest { display: none; }                              /* "Voice" and "Side" */
+  .chan-grid .rest { display: none; }                              /* "Text" and "Voice" */
 }
 
 /* ── the game's name scrolls across a monitor BEHIND its lit frame: the frame is drawn again on top of the words ── */
@@ -895,11 +902,14 @@ button.icon.muted::after { content: ''; position: absolute; left: 50%; top: 50%;
 .dock-grip { position: absolute; left: 0; right: 0; top: 0; height: 9px; cursor: row-resize; z-index: 5; }
 .dock-grip::after { content: ''; position: absolute; left: 50%; top: 2px; width: 56px; height: 3px; margin-left: -28px; background: var(--muted); }      /* something to see and take hold of */
 .dock-grip:hover, body.dragging .dock-grip:hover { background: var(--accent); } .dock-grip:hover::after { background: #000; }
-/* the soundboard shut is a bar, not a button to light up: it looks the same with the pointer over it */
-button.dock.closed:hover:not(:disabled) { background: var(--panel); color: var(--muted); border-color: var(--line); }
-button.dock.closed:active:not(:disabled) { transform: none; }          /* (nor does it jump when it is pressed) */
-.musicbox.folded > :not(.music-head):not(.music-off) { display: none; }
-.musicbox.folded .music-head > :not(.px):not(b):not(.fold) { display: none; }
+/* its X, in the top right corner (it is opened from my own row in the voice chat, and shut from there or here) */
+.dock-x { position: absolute; top: 12px; right: 10px; z-index: 6; }
+.musicbox.folded > :not(.music-head):not(.music-frame) { display: none; }
+.musicbox.folded .music-head > :not(.px):not(b):not(.fold):not(.fold-ctl):not(.vol-inline):not(.vol-pop) { display: none; }
+/* folded, the title gives way to play/pause, skip and the volume (2026-11-17) */
+.musicbox.folded .music-head b { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.musicbox.folded .music-head .vol-inline { flex: 0 1 90px; }
+.music-tabs .music-auto { flex: none; display: flex; align-items: center; gap: 4px; font-size: 16px; cursor: pointer; white-space: nowrap; }
 .musicbox.folded .music-head b { font-weight: normal; }
 .static.held { animation: none; opacity: 0.55; }
 
@@ -966,25 +976,72 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 /* the projector screen comes down in front of the whiteboard */
 .club-roll, .club-screen { z-index: 2; }
 
-/* (which picture on drinks.png: --di, set by the room, counting along CLUB.drinks; the sheet is 24 of them across) */
+/* (which picture on clubhouse-drinks.png: --di, set by the room, counting along CLUB.drinks; the sheet is --dn of them across, set by the room from CLUB.drinks) */
 /* A drink from the fridge. Standing or sitting facing us, they hold it: their sprite has that arm bent, with the fist
    in front of the chest (data-hold "cup") or lifted under the chin ("sip"), and the drink stands in the fist (--cup-x/y and
    --sip-x/y: where the fist is on this person; --sit-dy: how much lower when sitting), tipped towards the mouth for a
    sip. Walking, or side-on, it is in the hand at their side (--hx, --hy). Its foot is behind their fingers (--skin). */
-.actor .drink { position: absolute; display: none; left: calc(var(--hx, 33px) - 5px); top: calc(var(--hy, 33px) - 14px); width: 10px; height: 14px; background: url(/clubhouse/drinks.png) no-repeat calc(var(--di, 0) * -10px) 0 / 240px 14px; image-rendering: pixelated; pointer-events: none; transform-origin: 5px 12px; }
+.actor .drink { position: absolute; display: none; left: calc(var(--hx, 33px) - 5px); top: calc(var(--hy, 33px) - 14px); width: 10px; height: 14px; background: url(./clubhouse-drinks.png) no-repeat calc(var(--di, 0) * -10px) 0 / calc(var(--dn, 24) * 10px) 14px; image-rendering: pixelated; pointer-events: none; transform-origin: 5px 12px; }
 .actor[data-drink] .drink { display: block; }
 .actor .drink::before { content: ''; position: absolute; left: 3px; top: 11px; width: 5px; height: 3px; background: var(--skin, #f0c2a2); border-bottom: 1px solid color-mix(in srgb, var(--skin, #f0c2a2) 60%, #1a1228); box-sizing: border-box; }
 .actor[data-view="back"] .drink, .actor[data-pose="sleep"] .drink, .actor[data-pose="bed"] .drink { display: none; }
 .actor[data-view="left"] .drink { left: 9px; }
 .actor[data-view="right"] .drink { left: 29px; }
 .actor[data-hold~="cup"] .drink { left: calc(var(--cup-x, 28px) - 5px); top: calc(var(--cup-y, 30px) - 12px); }
-.actor[data-hold~="sip"] .drink { left: calc(var(--sip-x, 29px) - 5px); top: calc(var(--sip-y, 22px) - 12px); rotate: -32deg; }
+/* Lifted (a sip, a bite, a lick, a puff), the end that goes in the mouth is put at the lips and the rest tipped down
+   towards the fist drawn in their frame (data-use: Clubhouse.tsx USE). The mouth is x 23..26 on the row seven above the
+   middle of the sipping fist, for every height and build; the eyes are three to five rows above it (draw/avatar.ts
+   drawMouth, drawEye, armDrink). Each picture says where its mouth end is in its 10 x 14 box (--mx, --my: the rim of a
+   glass, the top of a can or bottle, the straw's tip, the end of a banana, the top of a slice), how far it is tipped
+   (--tip, worked out so its foot comes to the fist: 0 for a straw drink, which is stood upright; a cigarette is turned
+   the other way, its filter at the lips and the lit end out to the side, under the eye) and where the fingers go round it
+   (--gx, --gy: the grip; not --fy, which the room sets on every person to where their face is). Food eaten down has its new top at the mouth (data-bite: which of its smaller pictures). Nothing reaches
+   the eyes: checked on every one, on every build. */
+.actor[data-hold~="sip"] .drink { left: calc(24px - var(--mx, 5px)); top: calc(var(--sip-y, 22px) - 7px - var(--my, 2px)); transform-origin: var(--mx, 5px) var(--my, 2px); rotate: var(--tip, -36deg); }
+.actor[data-hold~="sip"] .drink::before { left: var(--gx, 2px); top: var(--gy, 10px); }
+.actor[data-hold~="sip"][data-use="straw"] .drink::before { z-index: 1; width: 3px; height: 4px; }
+.actor[data-hold~="sip"][data-use="puff"] .drink::before { display: none; }
+.actor:is([data-drink="beer"], [data-drink="icepop"], [data-drink="banana"], [data-drink="cottoncandy"], [data-drink="corndog"]) { --my: 1px; }
+.actor[data-drink="coffee"] { --gx: 3px; --my: 7px; --tip: -31deg; }
+.actor[data-drink="tiki"] { --gx: 3px; --tip: -33deg; }
+.actor:is([data-drink="coke"], [data-drink="milk"], [data-drink="fries"]) { --my: 3px; }
+.actor[data-drink="cigarette"] { --mx: 1px; --my: 13px; --tip: 45deg; }
+.actor[data-drink="bong"] { --mx: 4px; }
+.actor:is([data-drink="chips"], [data-drink="pizza"], [data-drink="peanuts"]) { --gy: 8px; --mx: 4px; --my: 3px; --tip: -32deg; }
+.actor[data-drink="vape"] { --mx: 4px; --my: 4px; --tip: -33deg; }
+.actor:is([data-drink="burger"], [data-drink="pasta"], [data-drink="watermelon"], [data-drink="cookie"]) { --gy: 8px; }
+.actor:is([data-drink="salad"], [data-drink="ramen"], [data-drink="nachos"], [data-drink="whiskey"], [data-drink="trailmix"]) { --gy: 8px; --my: 3px; }
+.actor[data-drink="hotdog"] { --gx: 1px; --mx: 3px; --my: 3px; --tip: -33deg; }
+.actor[data-drink="taco"] { --gy: 8px; --mx: 4px; --my: 5px; --tip: -29deg; }
+.actor[data-drink="popcorn"] { --gy: 8px; --mx: 4px; --my: 4px; --tip: -31deg; }
+.actor:is([data-drink="punch"], [data-drink="shavedice"], [data-drink="cocktail"]) { --my: 4px; }
+.actor[data-drink="shot"] { --gy: 8px; --mx: 4px; --my: 4px; }
+.actor:is([data-drink="lemonade"], [data-drink="cider"], [data-drink="champagne"], [data-drink="candybar"]) { --gx: 3px; --my: 3px; --tip: -33deg; }
+.actor[data-drink="soda"] { --gx: 6px; --gy: 9px; --my: 3px; --tip: 0deg; }
+.actor[data-drink="apple"] { --gy: 8px; --mx: 4px; --my: 1px; --tip: -33deg; }
+.actor[data-drink="coconut"] { --gx: 4px; --gy: 9px; --mx: 3px; --tip: 0deg; }
+.actor[data-drink="milkshake"] { --gx: 7px; --gy: 9px; --mx: 6px; --my: 1px; --tip: 0deg; }
+.actor[data-drink="cocoa"] { --gx: 3px; --my: 6px; --tip: -31deg; }
+.actor:is([data-drink="sake"], [data-drink="matcha"], [data-drink="orange"]) { --gy: 8px; --my: 4px; }
+.actor[data-drink="tea"] { --gy: 8px; --my: 5px; }
+.actor[data-drink="dango"] { --gx: 3px; --my: 1px; --tip: -34deg; }
+.actor[data-drink="slushie"] { --gx: 6px; --gy: 9px; --tip: 0deg; }
+.actor:is([data-drink="cottoncandy"][data-bite="1"], [data-drink="corndog"][data-bite="1"], [data-drink="banana"][data-bite="1"]) { --my: 3px; }
+.actor:is([data-drink="cottoncandy"][data-bite="2"], [data-drink="corndog"][data-bite="2"], [data-drink="icecream"][data-bite="2"], [data-drink="banana"][data-bite="2"], [data-drink="shavedice"][data-bite="1"], [data-drink="fries"][data-bite="1"], [data-drink="nachos"][data-bite="2"]) { --my: 5px; }
+.actor:is([data-drink="icepop"][data-bite="1"], [data-drink="icecream"][data-bite="1"], [data-drink="nachos"][data-bite="1"]) { --my: 4px; }
+.actor:is([data-drink="icepop"][data-bite="2"], [data-drink="shavedice"][data-bite="2"], [data-drink="fries"][data-bite="2"]) { --my: 6px; }
+.actor[data-drink="dango"][data-bite="1"] { --my: 4px; --tip: -33deg; }
+.actor:is([data-drink="dango"][data-bite="2"], [data-drink="hotdog"][data-bite="1"]) { --my: 6px; --tip: -31deg; }
+.actor[data-drink="candybar"][data-bite="1"] { --my: 4px; --tip: -32deg; }
+.actor:is([data-drink="candybar"][data-bite="2"], [data-drink="pizza"][data-bite="1"]) { --my: 5px; --tip: -31deg; }
+.actor[data-drink="hotdog"][data-bite="2"] { --my: 8px; --tip: -29deg; }
+.actor[data-drink="pizza"][data-bite="2"] { --my: 7px; --tip: -27deg; }
 /* The toys from the media console are played with, held at the chest: the yo-yo drops on its string and climbs back,
    the slinky stretches and springs back, the spinner spins, the cube is twisted a turn at a time, the 8-ball is shaken
    every few seconds. (The toy is drawn on its own layer over the hand's box, so only the toy moves: the hand holding it stays still.) */
 .actor:is([data-drink="yoyo"], [data-drink="slinky"], [data-drink="spinner"], [data-drink="cube"], [data-drink="eightball"]) .drink { background: none; }
 .actor:is([data-drink="yoyo"], [data-drink="slinky"], [data-drink="spinner"], [data-drink="cube"], [data-drink="eightball"]) .drink::after {
-  content: ''; position: absolute; inset: 0; background: url(/clubhouse/drinks.png) no-repeat calc(var(--di, 0) * -10px) 0 / 240px 14px; image-rendering: pixelated; }
+  content: ''; position: absolute; inset: 0; background: url(./clubhouse-drinks.png) no-repeat calc(var(--di, 0) * -10px) 0 / calc(var(--dn, 24) * 10px) 14px; image-rendering: pixelated; }
 /* (the hand stays still over it: only the toy moves) */
 .actor:is([data-drink="yoyo"], [data-drink="slinky"], [data-drink="spinner"], [data-drink="cube"], [data-drink="eightball"]) .drink::before { z-index: 1; }
 /* the yo-yo hangs from the fist on a white string: it drops, stays a beat, climbs back to the hand, waits a beat. The
@@ -1006,13 +1063,13 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 /* A drink put down on a desk (Clubhouse.tsx sets data-drink on it while somebody sits there with one). The toys stand
    still here: nobody is playing with them. */
 .club > .desk-drink { position: absolute; display: none; width: 10px; height: 14px; pointer-events: none; image-rendering: pixelated;
-  background: url(/clubhouse/drinks.png) no-repeat calc(var(--di, 0) * -10px) 0 / 240px 14px; }
+  background: url(./clubhouse-drinks.png) no-repeat calc(var(--di, 0) * -10px) 0 / calc(var(--dn, 24) * 10px) 14px; }
 .club > .desk-drink[data-drink] { display: block; }
 /* Coffee's steam: soft wisps that rise off the mug, drift side to side and thin out as they go, instead of steam drawn
    into the picture. Two wisps per tile of a pattern that repeats upward, so the rise loops without a jump; the sway is
    a second, slower animation on its own property; the mask fades them in at the rim and out above. */
-.actor[data-drink="coffee"] .drink::after, .desk-drink[data-drink="coffee"]::after {
-  content: ''; position: absolute; left: 2px; top: -4px; width: 6px; height: 12px; pointer-events: none;
+.actor[data-hot] .drink::after, .desk-drink:is([data-drink="coffee"], [data-drink="cocoa"], [data-drink="tea"], [data-drink="cider"], [data-drink="matcha"])::after {
+  content: ''; position: absolute; left: 2px; top: calc(var(--steam-y, 0px) - 4px); width: 6px; height: 12px; pointer-events: none;
   background:
     radial-gradient(ellipse 0.8px 2.2px at 2px 3px, rgba(236, 240, 248, 0.72), transparent),
     radial-gradient(ellipse 0.8px 2px at 4px 9px, rgba(236, 240, 248, 0.62), transparent);
@@ -1023,31 +1080,24 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 }
 @keyframes coffee-rise { from { background-position: 0 12px; } to { background-position: 0 0; } }
 @keyframes coffee-sway { from { translate: -0.6px 0; } to { translate: 0.6px 0; } }
-.actor[data-hold~="sip"][data-drink="coffee"] .drink::after { rotate: 32deg; transform-origin: 3px 12px; }      /* the steam rises straight up while the mug tips */
+.actor[data-hold~="sip"][data-hot] .drink::after { rotate: calc(var(--tip, -36deg) * -1); transform-origin: 3px 12px; }      /* the steam rises straight up while the mug tips */
+/* (where each hot one's rim is, against the coffee mug's: the steam starts there) */
+[data-drink="cocoa"] { --steam-y: -1px; }
+[data-drink="tea"] { --steam-y: -2px; }
+[data-drink="cider"] { --steam-y: -4px; }
+[data-drink="matcha"] { --steam-y: -3px; }
+/* The gas station's slushie (client/src/basement/gasstation.tsx): the layers poured into it, in their colours, over the
+   slush in the picture (--slush: a gradient the gas station sets on whoever holds one, bottom layer at the bottom, an
+   empty cup clear where the layers have been drunk). Laid only on the slush itself: the dome over the lid, and the cup
+   under it; the lid's rim (row 7) stays white. The hand stays over it. */
+.actor[data-drink="slushie"] .drink::after { content: ''; position: absolute; inset: 0; background: var(--slush, none); pointer-events: none;
+  clip-path: polygon(3px 5px, 7px 5px, 7px 6px, 8px 6px, 8px 7px, 2px 7px, 2px 8px, 8px 8px, 8px 10px, 7px 10px, 7px 14px, 3px 14px, 3px 10px, 2px 10px, 2px 6px, 3px 6px); }
+.actor[data-drink="slushie"] .drink::before { z-index: 1; }
 .actor[data-hold~="down"] .drink { translate: 0 1px; }
 .actor[data-hold~="sit"] .drink { margin-top: var(--sit-dy, 1px); }
-/* On a bean bag: their phone is out, in the other hand from any drink (the hand on our left: it mirrors --hx). Its
-   screen faces them, so what shows is its black back, with the camera in the corner, and the hand that holds it as a
-   hand does: the fingers lying sideways across the back as one hand, their tips at the far edge; and the heel of the hand down the outside edge. Of the thumb, which is round the front on
-   the screen, only the base shows, at the top of the heel: once every ten seconds it shifts a dot, as they scroll.
-   The phone is small (four dots by seven), with half a dot of outline; the hand has none. The screen's light
-   is on their face (--fy). */
-.actor[data-fx="phone"] .fx { display: block; --sk: var(--skin, #f0c2a2); --sk2: color-mix(in srgb, var(--skin, #f0c2a2) 55%, #1a1228); left: calc(47px - var(--hx, 33px)); top: calc(var(--hy, 33px) + var(--sit-dy, 1px) - 8px); width: 4px; height: 7px; background: #0c0d12 linear-gradient(#6b7080, #6b7080) 0.75px 0.75px / 1px 1px no-repeat; box-shadow: 0 0 0 0.5px rgba(26, 18, 40, 0.9), 0 -1px 2.5px 1px rgba(196, 222, 255, 0.55), 0 -3px 5px 2px rgba(170, 205, 255, 0.28); animation: phone-halo 4.5s ease-in-out infinite; }
-/* (the screen's light spilling out from behind the phone, round its edges and mostly up towards the face, flickering
-   with the light on the face: 2026-11-17) */
-@keyframes phone-halo { 0%, 100% { box-shadow: 0 0 0 0.5px rgba(26, 18, 40, 0.9), 0 -1px 2.5px 1px rgba(196, 222, 255, 0.5), 0 -3px 5px 2px rgba(170, 205, 255, 0.24); }
-  40% { box-shadow: 0 0 0 0.5px rgba(26, 18, 40, 0.9), 0 -1px 3px 1.2px rgba(206, 230, 255, 0.68), 0 -3px 6px 2.4px rgba(170, 205, 255, 0.34); }
-  55% { box-shadow: 0 0 0 0.5px rgba(26, 18, 40, 0.9), 0 -1px 2px 0.8px rgba(196, 222, 255, 0.4), 0 -3px 4.5px 1.8px rgba(170, 205, 255, 0.18); } }
-/* (The hand is ONE shape, with no outline: the heel of it down the outside edge of the phone and the fingers across
-   the back are a single piece, lit from above, rounded at the wrist side and stepped in at the fingertips, with the
-   creases between the fingers only hinted at, and only over the fingers. The base of the thumb is a small bump on
-   top of the heel, touching it.) */
-.actor[data-fx="phone"] .fx::before { content: ''; position: absolute; left: -2.2px; top: 2px; width: 5.4px; height: 4px;
-  background: repeating-linear-gradient(transparent 0 0.86px, rgba(26, 18, 40, 0.13) 0.86px 1px) 2.5px 0 / 100% 100% no-repeat, linear-gradient(180deg, color-mix(in srgb, var(--sk) 90%, #fff) 0, var(--sk) 45%, color-mix(in srgb, var(--sk) 82%, #1a1228) 100%);
-  clip-path: polygon(0 0.5px, 0.5px 0, 5.1px 0, 5.4px 0.3px, 5.4px 1.8px, 5.15px 2.05px, 5.15px 2.85px, 4.75px 3.15px, 4.75px 3.7px, 4.45px 4px, 0.5px 4px, 0 3.5px); }
-.actor[data-fx="phone"] .fx::after { content: ''; position: absolute; left: -2.2px; top: 1.2px; width: 1.3px; height: 1.2px; background: color-mix(in srgb, var(--sk) 88%, #1a1228); clip-path: polygon(0 0.4px, 0.4px 0, 100% 0, 100% 100%, 0 100%); animation: phone-thumb 10s linear infinite; }
+/* On their phone (on a bean bag, or anywhere sat facing us): the phone and the hands round it are drawn into their
+   frames (the scroll row, draw/avatar.ts frameScroll). Here only the screen's light on their face (--fy), flickering. */
 .actor[data-fx="phone"]::before { content: ''; position: absolute; left: 12px; top: calc(var(--fy, 4px) + 7px); width: 24px; height: 18px; z-index: 2; pointer-events: none; background: radial-gradient(closest-side, rgba(236, 244, 255, 0.5), rgba(236, 244, 255, 0.18) 60%, transparent); mix-blend-mode: screen; animation: phone-glow 4.5s ease-in-out infinite; }
-@keyframes phone-thumb { 0%, 93%, 100% { top: 1.2px; height: 1.2px; } 95%, 98% { top: 0.6px; height: 1.8px; } }
 @keyframes phone-glow { 0%, 100% { opacity: 0.85; } 40% { opacity: 1; } 55% { opacity: 0.7; } }
 
 /* ── what is on the monitors (2026-11-13) ──
@@ -1166,12 +1216,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .yard-front.s-winter { background-image: url(/clubhouse/yardfront-winter.png); }
 .yard-front.s-winter b { -webkit-mask-image: url(/clubhouse/yardfront-winter.png); mask-image: url(/clubhouse/yardfront-winter.png); }
 
-/* ── the football (2026-11-14): one small picture that the room moves about; four turns of it side by side, stepped as it rolls ── */
-.club-ball { position: absolute; left: 0; top: 0; width: 11px; height: 11px; will-change: transform; pointer-events: none; background: url(/clubhouse/ball.png) 0 0 / 44px 11px no-repeat; image-rendering: pixelated; }
-.club-ball::before { content: ''; position: absolute; left: 1px; right: 0; bottom: -2px; height: 3px; border-radius: 50%; background: rgba(20, 14, 40, 0.3); z-index: -1; }
-.hangout:not(.mini) .club-ball { pointer-events: auto; cursor: grab; }
-.hangout:not(.mini) .club-ball.pulled { cursor: grabbing; }
-
 /* ── the arcade machine's games (2026-11-14): the machine drawn large, with its screen (one small canvas, shown at --k
    screen dots to each of its own), and beside it the list of games and the best scores ── */
 .arcade-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
@@ -1203,6 +1247,29 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .actor[data-view="left"] .wad { left: 10px; } .actor[data-view="right"] .wad { left: 31px; }
 .hangout:not(.mini) .actor[data-pose="stand"] .wad { display: block; pointer-events: auto; cursor: grab; animation: wad-ready 1.1s ease-in-out infinite; }
 .hangout:not(.mini) .actor .wad.pulled { cursor: grabbing; animation: none; }
+/* the Nerf guns (nerf.tsx): the rack on the unfinished basement's wall, the gun in somebody's other hand, the hearts in a
+   war, and the darts (neon orange, glowing) */
+.nerf-rack { position: absolute; box-sizing: border-box; background: #b98a52; border: 2px solid #6e4a2c; box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5); background-image: radial-gradient(circle, #7a5430 0.6px, transparent 0.8px); background-size: 4px 4px; }
+.nerf-rack-sign { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); padding: 0 3px; font: 700 5px/6px sans-serif; letter-spacing: 1px; color: #fff; background: #ff7a1a; border: 1px solid #b04a00; font-style: normal; white-space: nowrap; }
+.nerf-slot { position: absolute; width: 22px; height: 10px; }
+.nerf-peg { position: absolute; left: 4px; top: 7px; width: 2px; height: 2px; background: #3a2a1e; }
+.nerf-peg.r { left: 14px; }
+.nerf-on-rack { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.45)); }
+.hangout:not(.mini) .nerf-on-rack, .hangout:not(.mini) .nerf-empty.mine { pointer-events: auto; cursor: pointer; }
+.hangout:not(.mini) .nerf-on-rack:hover { filter: drop-shadow(0 0 2px #fff) drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.45)); }
+.nerf-empty { position: absolute; left: 2px; top: 1px; width: 16px; height: 6px; border: 1px dashed rgba(58, 42, 30, 0.6); }
+.nerf-empty.mine { border-color: #ff7a1a; }
+.actor canvas.aim-behind, .actor canvas.aim-front { position: absolute; left: -24px; top: -18px; width: 96px; height: 66px; pointer-events: none; image-rendering: pixelated; }
+.actor canvas.aim-behind { z-index: -1; }      /* (the far arm side on; from behind, the gun) */
+.actor canvas.aim-front { z-index: 3; }
+.actor[data-fx="shower"] canvas.aim-behind, .actor[data-fx="shower"] canvas.aim-front, .actor[data-fx="gone"] canvas { display: none; }
+.actor .nerf-hearts { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); display: flex; gap: 1px; z-index: 5; pointer-events: none; }
+.actor .nerf-hearts i { width: 5px; height: 4px; background: #3a2230; clip-path: polygon(0 25%, 25% 0, 50% 25%, 75% 0, 100% 25%, 100% 50%, 50% 100%, 0 50%); }
+.actor .nerf-hearts i.on { background: #ff3b5c; }
+.actor .nerf-hearts.out { font: 700 6px/1 sans-serif; color: #ff3b5c; text-shadow: 0 0 2px #000, 0 0 1px #000; animation: said 0.2s steps(3); }
+.nerf-dart { position: absolute; width: 5px; height: 2px; margin: -1px 0 0 -2.5px; z-index: 2995; pointer-events: none; background: #ff7a1a; border-radius: 1px; box-shadow: 0 0 2px #ff9a3a, 0 0 4px rgba(255, 106, 0, 0.8); }
+.nerf-dart::after { content: ''; position: absolute; right: 0; top: 0; width: 1px; height: 2px; background: #ffd0a0; }
+.club.armed { cursor: crosshair; }
 @keyframes wad-ready { 50% { translate: 0 -1px; } }
 .club-aim { position: absolute; left: 0; top: 0; z-index: 3500; pointer-events: none; display: none; }
 .club-aim.on { display: block; }
@@ -1333,24 +1400,56 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .mg-card td.under { color: #5ad06a; } .mg-card td.over { color: #ff8a6a; }
 .mg-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50% !important; margin-right: 6px; border: 1px solid #000; }
 /* ── bowling (client/src/basement/bowling.tsx) ── */
-.bw-board { position: absolute; z-index: 30; display: flex; flex-direction: column; gap: 1px; padding: 2px 3px; font: 7px/1 VT323, monospace; color: #4fe0ff; pointer-events: none; overflow: hidden; }
-.bw-board div { display: flex; justify-content: space-between; }
+.bw-board { position: absolute; z-index: 30; display: flex; flex-direction: column; justify-content: center; gap: 0; padding: 0 3px; font: 6px/0.95 VT323, monospace; color: #4fe0ff; pointer-events: none; overflow: hidden; }
+.bw-board div { display: flex; justify-content: space-between; gap: 2px; white-space: nowrap; }
 .bw-board div.up { color: #ff4fd8; }
 .bw-board i { color: #c8ff4f; font-style: normal; margin-top: auto; }
 .bw-board b { font-weight: 400; }
+.bw-board em { margin: auto; font-style: normal; font-size: 9px; color: #c8ff4f; text-shadow: 0 0 3px #c8ff4f; animation: bw-blink 0.4s steps(2) infinite; }
+.bw-board em.x { color: #ff8ae6; text-shadow: 0 0 3px #ff4fd8; }
+@keyframes bw-blink { 50% { opacity: 0.35; } }
 .bw-stage { position: relative; }
-.bw-pincam { position: absolute; top: 8px; right: 8px; width: 35%; height: auto; pointer-events: none; }
+/* the frame, big, top left over the lane; and the Directions, a page over the whole bowling view */
+.bw-frame { position: absolute; top: 8px; left: 8px; display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 10px; padding: 6px 14px 8px; background: rgba(7, 6, 15, 0.82); border: 2px solid #4fe0ff; box-shadow: 3px 3px 0 #000; pointer-events: none; font-family: VT323, monospace; line-height: 0.9; }
+.bw-frame span { grid-column: 1 / -1; font-size: clamp(16px, 2.2vw, 26px); color: #4fe0ff; text-transform: uppercase; letter-spacing: 2px; }
+.bw-frame b { font-size: clamp(48px, 7vw, 96px); font-weight: 400; color: #ff8ae6; text-shadow: 0 0 8px #ff4fd8; }
+.bw-frame i { font-style: normal; font-size: clamp(16px, 2vw, 24px); color: #c8ff4f; }
+.bw-frame em { grid-column: 1 / -1; font-style: normal; font-size: clamp(16px, 2vw, 24px); color: #fff; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-tabs .bw-help-btn { font-size: 22px; padding: 4px 18px; font-weight: 700; }
+.bw-guide { position: absolute; inset: 0; z-index: 2; overflow: auto; background: var(--bg); padding: clamp(14px, 3vw, 36px); font-size: clamp(18px, 1.7vw, 24px); line-height: 1.3; display: flex; flex-direction: column; gap: 14px; }
+.bw-guide header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bw-guide h3 { margin: 0; font-size: clamp(30px, 3.4vw, 46px); color: var(--accent); }
+.bw-guide h4 { margin: 0 0 4px; font-size: clamp(20px, 2vw, 28px); color: var(--accent); text-transform: uppercase; }
+.bw-guide p, .bw-guide ul, .bw-guide ol { margin: 0; }
+.bw-guide ul, .bw-guide ol { padding-left: 1.4em; display: flex; flex-direction: column; gap: 4px; }
+.bw-guide section { max-width: 60em; }
+.bw-guide kbd { display: inline-block; min-width: 1.4em; padding: 0 5px; text-align: center; border: 1px solid var(--line); background: var(--raised); box-shadow: 2px 2px 0 #000; font: inherit; }
+.bw-pincam { position: absolute; top: 8px; right: 8px; width: 34%; height: auto; pointer-events: none; image-rendering: auto; box-shadow: 3px 3px 0 #000; }
+/* the throw's choices, under the lane: where to stand, the board to aim over, the hook, and the swing */
+.bw-controls { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 2px 0 8px; font-size: 16px; }
+.bw-controls > span { display: inline-flex; align-items: center; gap: 4px; }
+.bw-controls label { min-width: 6.5em; text-align: center; color: var(--muted); }
+.bw-controls label b { color: var(--text); font-weight: 600; }
+.bw-controls > span > button { min-width: 30px; padding: 2px 6px; }
+.bw-controls .bw-go { margin-left: auto; padding: 4px 18px; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+/* the scoresheet: boxes for each ball, strikes and spares marked as on a real sheet, splits circled */
 .bw-sheet { border-collapse: collapse; font-size: 16px; align-self: flex-start; }
+.bw-sheet th { font-weight: 400; font-size: 13px; color: var(--muted); padding: 0 0 2px; }
 .bw-sheet td { border: 1px solid var(--line); padding: 0; text-align: center; }
 .bw-sheet td.who { padding: 2px 8px; text-align: left; white-space: nowrap; }
 .bw-sheet tr.turn td.who { color: var(--accent); }
-.bw-sheet td.fr { width: 44px; }
-.bw-sheet td.fr.ten { width: 60px; }
-.bw-sheet td.fr.now { border-color: var(--accent); }
-.bw-sheet .marks { display: flex; justify-content: flex-end; border-bottom: 1px solid var(--line); }
-.bw-sheet .marks span { width: 15px; border-left: 1px solid var(--line); min-height: 18px; }
-.bw-sheet .tot { min-height: 20px; }
+.bw-sheet td.fr { width: 46px; }
+.bw-sheet td.fr.ten { width: 66px; }
+.bw-sheet td.fr.now { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.bw-sheet .marks { display: flex; justify-content: flex-end; }
+.bw-sheet .marks span { width: 20px; height: 20px; line-height: 20px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; box-sizing: border-box; }
+.bw-sheet .marks span.x { background: linear-gradient(45deg, transparent 40%, #e04848 40% 60%, transparent 60%), linear-gradient(-45deg, transparent 40%, #e04848 40% 60%, transparent 60%); }
+.bw-sheet .marks span.sp { background: linear-gradient(to top left, var(--text) 50%, transparent 50%); opacity: 0.85; }
+.bw-sheet .marks span.g { color: var(--muted); }
+.bw-sheet .marks span.split::after { content: ''; position: absolute; inset: 1px; border: 1.5px solid #ffb84f; border-radius: 50% !important; }
+.bw-sheet .tot { min-height: 22px; line-height: 22px; }
 .bw-sheet td.sum { padding: 2px 10px; font-size: 20px; }
+.bw-sheet td.max { padding: 2px 8px; color: var(--muted); }
 
 /* ── the DnD room's war table (client/src/basement/dnd.tsx) ── */
 .dnd-table { position: absolute; overflow: hidden; cursor: pointer; pointer-events: auto; }
@@ -1471,7 +1570,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 /* ───────── a finger, not a mouse (the whole app on an iPad: device.ts isTablet, touch.ts) ───────── */
 /* Everything dragged with a pointer: without this the browser takes a moving finger for a scroll or a zoom, and calls
    the drag off part of the way (a cue drawn back, a dart, a line on the whiteboard, the soundboard's grip). */
-.gr-table, .gr-board, .dnd-map, .board-frame canvas, .mirror-glass, .lk-cap, .by-drive, .splitter, .dock-grip, .club .wad, .club-ball, .vfx-hold, .arc-pad button { touch-action: none; }
+.gr-table, .gr-board, .dnd-map, .board-frame canvas, .mirror-glass, .lk-cap, .by-drive, .splitter, .dock-grip, .club .wad, .vfx-hold, .arc-pad button { touch-action: none; }
 /* no zooming in on a double tap (it is the full screen of a shared screen), and no grey flash on every tap */
 body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 /* a long press in the room or a game is not Safari's "save this picture" or a word picked out to copy */
@@ -1493,3 +1592,11 @@ body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .arc-dpad button:active, .arc-fire:active { background: #e2a93c; color: #2c2634; }
 .arc-dpad .u { grid-area: 1 / 2; } .arc-dpad .l { grid-area: 2 / 1; } .arc-dpad .r { grid-area: 2 / 3; } .arc-dpad .d { grid-area: 3 / 2; }
 .arc-fire { width: 96px; height: 96px; border-radius: 50%; background: #e5484d; font-size: 18px; letter-spacing: 1px; }
+
+/* rain (and snow) over the outdoor scenes that have none of their own (season.tsx OutdoorFall): the yard's sheet */
+.out-rain, .out-snow { position: absolute; display: block; pointer-events: none; will-change: transform; }
+.out-rain { inset: -32px -16px 0 0; background: url(/clubhouse/rain.png) 0 0 / 16px 16px; opacity: 0.55; animation: rain-over 0.42s linear infinite; }
+.out-rain.hard { opacity: 0.85; animation-duration: 0.26s; }
+.out-snow { inset: -32px 0 0 -16px; background: url(/clubhouse/snow.png) 0 0 / 16px 16px; animation: snow-over 5s linear infinite; }
+/* the yard's rain and snow fall round the house, not on its roof and walls (Clubhouse.tsx Yard sets the hole) */
+.yard .yard-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

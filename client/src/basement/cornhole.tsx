@@ -243,7 +243,7 @@ function Overlay() {
   useTicker((t) => {
     const c = ref.current?.getContext('2d');
     if (!c) return;
-    const light = useLocal.getState().light;
+    const light = 1;            // (the yard's boards are floodlit: full daylight here even at night, or nobody can play)
     const { bags, air } = bagsNow(shown, t);
     const e = shown?.end ?? 0;
     for (const [view, y0, h] of [[strip, 0, STRIP], [() => zoom(e), STRIP + 8, H - STRIP - 8]] as [() => void, number, number][]) {
@@ -256,7 +256,6 @@ function Overlay() {
       c.restore();
     }
     c.fillStyle = '#000'; c.fillRect(0, STRIP, W, 8);
-    if (light < 1) { c.fillStyle = `rgba(6,10,34,${(1 - light) * 0.25})`; c.fillRect(0, 0, W, H); }
     strip();
     if (myTurn) {                                                         // my bag, ready in my hand, and the drag back
       const [ru, rv] = release(g!.end, g!.turn), d = drag.current;

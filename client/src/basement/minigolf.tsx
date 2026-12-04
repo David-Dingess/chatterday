@@ -35,7 +35,7 @@ import { LAYOUT as G3 } from './minigolf3.gen';
 import { useWatching } from './sound';
 import { kit } from './yardkit';
 import { daylight } from './outside.tsx';
-import { useOutdoorWeather } from '../season';
+import { OutdoorFall, useOutdoorWeather } from '../season';
 import { pageRect } from '../device';
 import './minigolf.css';
 
@@ -801,6 +801,7 @@ export function Room({ layout, mini }: FitProps) {
       <canvas ref={air} className="mg-layer" width={layout.w * K} height={layout.h * K} style={{ width: layout.w, height: layout.h, zIndex: 3400 }} />
       {/* the night, with light let through round the lamps */}
       <i className="cf-dusk" style={{ inset: -DUSK_OVER, opacity: dusk, zIndex: 2980, maskImage: holes, WebkitMaskImage: holes } as CSSProperties} />
+      <OutdoorFall snow opacity={0.25} />      {/* (75% see-through: the course has to show through it) */}
       {night > 0.3 && layout.lights.map((l, j) => <i key={j} className="cf-glow lamp" style={{ left: l.x - l.rx * 1.2, top: l.y - l.ry * 1.2, width: l.rx * 2.4, height: l.ry * 2.4, zIndex: 2982, opacity: night * 0.6, animationDelay: `${-j * 0.37}s` }} />)}
       {/* the fountain's spray (holes 7 to 9) */}
       {gt.fountain && <i className="mg-spray" style={{ left: gt.fountain[0] - 8, top: gt.fountain[1] - 4, zIndex: gt.fountain[2] + 40 }} />}

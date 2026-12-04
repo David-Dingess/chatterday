@@ -7,12 +7,13 @@ import { setPrefs, toast, useStore } from '../store';
 import '../devices';
 import { applyTheme, DEFAULT_ACCENT, sanitizeTheme, SWATCHES } from '../theme';
 import type { Me } from '../types';
-import { callMic, canPickOutput, restartMic, TALK_LEVEL } from '../voice';
+import { callMic, canPickOutput, canUseCamera, hasTwoCameras, restartCamera, restartMic, TALK_LEVEL } from '../voice';
 import { isAppleTouch } from '../device';
-import { chime } from '../sfx';
+import { chime, playSound } from '../sfx';
 import { Admin } from './Admin';
 import { CharacterBuilder, DeskBuilder, PetBuilder, PERSON_COLORS } from './Builders';
-import { Modal, Toggle } from './ui';
+import { uploadOwnSound } from './Panels';
+import { Icon, Modal, Toggle } from './ui';
 
 const saveProfile = async (patch: Record<string, unknown>) => {
   try { const { me } = await api<{ me: Me }>('/profile', patch); useStore.setState({ me }); }
@@ -121,7 +122,8 @@ function Voice() {
   const me = useStore((s) => s.me)!;
   const everySound = useStore((s) => s.sounds);
   const sounds = everySound.filter((x) => !x.entranceFor);                   // the soundboard's clips
-  const mine = everySound.find((x) => x.entranceFor === me.id);              // my own entrance clip, if the host has put one in for me
+  const mine = everySound.filter((x) => x.entranceFor === me.id);            // my own clips: uploaded here, or put in for me by the host
+  const [busy, setBusy] = useState<'entrance' | 'exit' | null>(null);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [capturing, setCapturing] = useState(false);
   const [perm, setPerm] = useState(typeof Notification === 'undefined' ? 'denied' : Notification.permission);
@@ -150,6 +152,14 @@ function Voice() {
             {devices.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default').map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || 'Microphone'}</option>)}
           </select>
         </label>
+        {!hasTwoCameras() && canUseCamera() && (
+          <label>Camera
+            <select value={prefs.camId} onChange={(e) => { setPrefs({ camId: e.target.value }); void restartCamera(); }}>
+              <option value="">System default</option>
+              {devices.filter((d) => d.kind === 'videoinput' && d.deviceId).map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>)}
+            </select>
+          </label>
+        )}
         {pickOut ? (
           <label>Speakers / headphones
             <select value={prefs.outId} onChange={(e) => set({ outId: e.target.value })}>
@@ -201,24 +211,35 @@ function Voice() {
       <Toggle label="Join, leave and mute tones, and the doorbell" hint="The doorbell rings when somebody signs on." checked={prefs.chimes} onChange={(v) => set({ chimes: v }, false)} />
       <Toggle label="Turn the player and sounds down while someone is talking" hint="They come back up a moment after the talking stops." checked={prefs.duck} onChange={(v) => set({ duck: v }, false)} />
       <Toggle label="Tell me when a friend starts a game" hint="A quiet notice in the corner, such as “Sam started Kart Racing”, with a button to join their voice chat (or wave them over). Once per person per game in three hours; not while you are in their voice chat, asleep, or have a game in front of you. Only for games their desktop app spots." checked={prefs.gameAlerts} onChange={(v) => set({ gameAlerts: v }, false)} />
-      <div className="grid2">
-        <label>My entrance sound
-          <select value={me.entrance ?? ''} onChange={(e) => void saveProfile({ entrance: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">None</option>
-            {mine && <option value={mine.id}>My own entrance clip</option>}
-            {sounds.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        </label>
-      </div>
-      <div className="grid2">
-        <label>My exit sound
-          <select value={me.exit ?? ''} onChange={(e) => void saveProfile({ exit: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">None</option>
-            {sounds.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        </label>
-      </div>
-      <p className="hint">Your entrance sound plays for everyone in voice when you join, you included (unless you are the first one in), at most once an hour, and your exit sound for those you leave behind, at most once a minute.</p>
+      {(['entrance', 'exit'] as const).map((which) => {
+        const cur = me[which] ?? null;
+        const playing = everySound.find((s) => s.id === cur);
+        return (
+          <div className="grid2 own-sound" key={which}>
+            <label>My {which} sound
+              <select value={cur ?? ''} onChange={(e) => void saveProfile({ [which]: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">None</option>
+                {mine.length > 0 && <optgroup label="Just mine">{mine.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>}
+                <optgroup label="Soundboard">{sounds.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
+              </select>
+            </label>
+            <div className="own-sound-tools">
+              <button disabled={!playing} title="Hear it (just you)" onClick={() => playing && void playSound(playing)}><Icon name="speaker" /> Listen</button>
+              <label className="btn" title={`Upload a clip of your own as your ${which} sound. It is not added to the soundboard.`}>{busy === which ? 'Uploading…' : 'Upload my own…'}
+                <input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" hidden disabled={!!busy} onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  setBusy(which);
+                  uploadOwnSound(file, which).catch((err: any) => toast(err.message)).finally(() => setBusy(null));
+                }} />
+              </label>
+            </div>
+          </div>
+        );
+      })}
+      <p className="hint">Pick a soundboard clip, or upload one of your own (it stays yours: it is not added to the soundboard). You can also pick a file with the soundboard's Add button and press My entrance sound or My exit sound. Your entrance sound plays for everyone in voice when you join, you included (unless you are the first one in), at most once an hour, and your exit sound for those you leave behind, at most once a minute.</p>
+
       <div className="grid2">
         <label>Tell me about
           <select value={prefs.notify} onChange={(e) => set({ notify: e.target.value as typeof prefs.notify }, false)}>

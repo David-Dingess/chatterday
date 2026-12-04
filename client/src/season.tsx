@@ -339,3 +339,14 @@ function draw(a: CanvasRenderingContext2D, g: CanvasRenderingContext2D, t: numbe
     }
   }
 }
+
+/** Rain (and, for a scene with no flurries of its own, falling snow) over an outdoor scene whenever it is really raining
+ *  or snowing in the house's town (or `?weather=` previews it): the same sheet the yard and the lake use, over the people and
+ *  the night. The lake draws its own (with rings on the water). */
+export function OutdoorFall({ z = 2986, snow = false, opacity }: { z?: number; snow?: boolean; /** how much of it shows (mini golf: a quarter, so the course can be seen through it) */ opacity?: number }) {
+  const wx = useOutdoorWeather();
+  const wet = wx?.kind === 'rain' || wx?.kind === 'storm';
+  if (wet) return <i className={`out-rain${wx?.kind === 'storm' ? ' hard' : ''}`} style={{ zIndex: z, opacity }} />;
+  if (snow && wx?.kind === 'snow') return <i className="out-snow" style={{ zIndex: z, opacity }} />;
+  return null;
+}

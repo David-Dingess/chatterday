@@ -1,0 +1,175 @@
+/* The gas station (gasstation.tsx). Everything is in the room's own dots. */
+.gasstation-hwy, .gasstation-car, .gasstation-car i, .gasstation-car b, .gasstation-mast, .gasstation-drum, .gasstation-roll, .gasstation-steam, .gasstation-strip,
+.gasstation-digit, .gasstation-cat, .gasstation-purr, .gasstation-nozzle, .gasstation-hose, .gasstation-lcd, .gasstation-dollars, .gasstation-result, .gasstation-cup,
+.gasstation-freeze, .gasstation-ring, .gasstation-shake, .gasstation-chalk, .gasstation-moth, .gasstation-dark, .gasstation-glow, .gasstation-bubble, .gasstation-hot,
+.gasstation-panel, .gasstation-view, .gasstation-ticket { position: absolute; display: block; }
+.gasstation-hwy, .gasstation-mast, .gasstation-drum, .gasstation-roll, .gasstation-steam, .gasstation-strip, .gasstation-digit, .gasstation-cat, .gasstation-purr,
+.gasstation-nozzle, .gasstation-hose, .gasstation-lcd, .gasstation-dollars, .gasstation-result, .gasstation-freeze, .gasstation-ring, .gasstation-shake,
+.gasstation-chalk, .gasstation-moth, .gasstation-dark, .gasstation-glow, .gasstation-bubble { pointer-events: none; }
+
+/* the highway: what goes by, its lights, cut off at the shop's wall */
+.gasstation-hwy { overflow: hidden; }
+.gasstation-car { width: 64px; height: 16px; animation: gasstation-drive 6s linear both; will-change: transform; }
+@keyframes gasstation-drive { from { transform: translateX(var(--x0)); } to { transform: translateX(var(--x1)); } }
+.gasstation-car i { left: 0; top: 0; width: 64px; height: 16px; background: url(/basement/gasstation/traffic.png) 0 0 / 64px 64px no-repeat; image-rendering: pixelated; }
+.gasstation-car b { width: 30px; height: 7px; mix-blend-mode: screen; }
+.gasstation-car b.l { left: -28px; background: radial-gradient(ellipse 100% 50% at 100% 50%, rgba(255, 246, 200, 0.75), rgba(255, 240, 190, 0.18) 55%, transparent); }
+.gasstation-car b.r { left: 62px; background: radial-gradient(ellipse 100% 50% at 0% 50%, rgba(255, 246, 200, 0.75), rgba(255, 240, 190, 0.18) 55%, transparent); }
+.gasstation-mast { width: 3px; height: 3px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 3px 1px rgba(255, 50, 40, 0.8); animation: gasstation-blink 2.4s steps(1) infinite; }
+@keyframes gasstation-blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0.08; } }
+
+/* the slush turning in its drums; the hot dogs on their rollers; the coffee's steam */
+.gasstation-drum { mix-blend-mode: screen; opacity: 0.55; background: repeating-linear-gradient(160deg, transparent 0 3px, rgba(255, 255, 255, 0.55) 3px 4px, transparent 4px 7px);
+  background-size: 8px 14px; animation: gasstation-swirl 1.6s linear infinite; }
+@keyframes gasstation-swirl { from { background-position: 0 0; } to { background-position: 0 -14px; } }
+.gasstation-roll { opacity: 0.5; background: repeating-linear-gradient(90deg, transparent 0 2px, rgba(255, 255, 255, 0.7) 2px 2.6px, transparent 2.6px 3px); background-size: 3px 4px;
+  animation: gasstation-roll 0.9s linear infinite; mix-blend-mode: screen; }
+@keyframes gasstation-roll { from { background-position: 0 0; } to { background-position: 3px 0; } }
+.gasstation-steam { width: 4px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), transparent); animation: gasstation-rise 2.8s ease-out infinite; }
+@keyframes gasstation-rise { 0% { transform: translate(0, 4px) scale(0.6); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translate(1.5px, -8px) scale(1.4); opacity: 0; } }
+
+/* the canopy's strip light that will not settle, and the sign's digit */
+.gasstation-strip { background: #1e2430; animation: gasstation-flicker 7s steps(1) infinite; }
+@keyframes gasstation-flicker { 0%, 61%, 64%, 66%, 100% { opacity: 0; } 62%, 65% { opacity: 0.9; } 63% { opacity: 0.3; } }
+.gasstation-digit { background: #2a0a0a; animation: gasstation-digit 5.3s steps(1) infinite; }
+@keyframes gasstation-digit { 0%, 40%, 43%, 47%, 100% { opacity: 0; } 41%, 44%, 45% { opacity: 1; } }
+
+/* the cat on the dumpster */
+.gasstation-cat { width: 16px; height: 12px; background: url(/basement/gasstation/cat.png) 0 0 / 48px 12px no-repeat; image-rendering: pixelated; pointer-events: none; }
+.gasstation-purr { transform: translateX(-50%); font-family: VT323, monospace; font-size: 6px; color: #ffd0e0; text-shadow: 0 0 2px #ff7aa0, 1px 1px 0 #1a1020;
+  animation: gasstation-up 2.6s ease-out forwards; }
+
+/* the pumps: the nozzles, the hoses, the readouts lit, the dollars over them */
+.gasstation-nozzle { width: 6px; height: 9px; background: url(/basement/gasstation/nozzle.png) 0 0 / 18px 9px no-repeat; image-rendering: pixelated; }
+.gasstation-nozzle.held { background-position: -12px 0; }
+.gasstation-hose { left: 0; top: 0; overflow: visible; }
+.gasstation-hose path { fill: none; stroke: #16161c; stroke-width: 1.6px; stroke-linecap: round; }
+.gasstation-lcd { background: rgba(80, 255, 120, 0.12); box-shadow: inset 0 0 1px rgba(120, 255, 150, 0.4); }
+.gasstation-lcd.on { background: rgba(120, 255, 150, 0.4); box-shadow: 0 0 2px rgba(120, 255, 150, 0.9); animation: gasstation-lcd 0.3s steps(2) infinite; }
+@keyframes gasstation-lcd { 50% { background: rgba(120, 255, 150, 0.28); } }
+.gasstation-dollars { transform: translateX(-50%); padding: 0.5px 2px; font-family: VT323, monospace; font-size: 8px; line-height: 7px; font-weight: 400; color: #7aff8a;
+  background: #0c140e; border: 0.5px solid #5e6670; border-radius: 1px; box-shadow: 0 0 3px rgba(120, 255, 150, 0.5); white-space: nowrap; }
+.gasstation-dollars.perfect { color: #ffe070; box-shadow: 0 0 4px rgba(255, 220, 80, 0.9); }
+.gasstation-dollars.over { color: #ff7a5a; }
+.gasstation-result { transform: translateX(-50%); padding: 1.5px 4px; font-size: 6px; font-weight: 800; white-space: nowrap; color: #fff4c8; background: rgba(16, 18, 26, 0.88);
+  border: 0.5px solid #8a929c; border-radius: 2px; animation: gasstation-say 5.5s ease-out forwards; }
+.gasstation-result.perfect { color: #ffe070; border-color: #ffd23a; box-shadow: 0 0 5px rgba(255, 210, 60, 0.8); font-size: 7px; }
+.gasstation-result.over { color: #ffb0a0; }
+
+/* my slushie: the room draws it in my hand (its layers: the stylesheet's .actor[data-drink="slushie"]); this is only
+   the place to click on it, over my chest, to take a sip */
+.gasstation-cup { width: 12px; height: 16px; }
+.gasstation-cup.mine { cursor: pointer; }
+.gasstation-freeze { transform: translateX(-50%); font-size: 7px; font-weight: 900; white-space: nowrap; color: #bfe8ff; text-shadow: 0 0 2px #2a7cf0, 1px 1px 0 #0a1020;
+  animation: gasstation-shiver 0.12s steps(2) 12, gasstation-say 3.2s ease-out forwards; }
+@keyframes gasstation-shiver { 50% { margin-left: 1px; } }
+
+/* the pay phone ringing */
+.gasstation-ring { transform: translateX(-50%); font-size: 6px; font-weight: 900; color: #ffe070; text-shadow: 1px 1px 0 #1a1020, 0 0 2px #ff9a2a; animation: gasstation-ringing 0.5s steps(2) infinite; white-space: nowrap; }
+@keyframes gasstation-ringing { 50% { transform: translate(-50%, -1px) rotate(-4deg); } }
+.gasstation-shake { width: 6px; height: 16px; border-left: 0.6px solid rgba(255, 230, 140, 0.9); border-right: 0.6px solid rgba(255, 230, 140, 0.9); border-radius: 40%; animation: gasstation-ringing 0.25s steps(2) infinite; }
+
+/* the $20.00 Club, in chalk on the board */
+.gasstation-chalk { box-sizing: border-box; padding: 0.5px 1px 0; display: flex; flex-direction: column; gap: 0; overflow: hidden; font-family: VT323, monospace; font-size: 5.6px;
+  line-height: 5.3px; color: #eef0e8; white-space: nowrap; text-shadow: 0 0 0.6px rgba(255, 255, 255, 0.6); }
+.gasstation-chalk .h { color: #ffd23a; text-align: center; }
+.gasstation-chalk .dim { color: #8a968e; text-align: center; }
+.gasstation-chalk .c { color: #f2a0b0; letter-spacing: -0.2px; }
+.gasstation-chalk > span { overflow: hidden; text-overflow: clip; }
+
+/* moths round the lights: a dot of a body and two wing dots that beat, hopping a dot at a time on a ragged loop (steps,
+   not a smooth glide), as a moth at a lamp does */
+.gasstation-moth { width: 1px; height: 1px; background: #e8dcc0; animation: gasstation-flit 2.6s steps(3, end) infinite; }
+.gasstation-moth::before, .gasstation-moth::after { content: ''; position: absolute; top: 0; width: 1px; height: 1px; background: #fff6dc; animation: gasstation-flap 0.16s steps(1) infinite; }
+.gasstation-moth::before { left: -1px; }
+.gasstation-moth::after { left: 1px; }
+@keyframes gasstation-flap { 0% { top: -1px; opacity: 1; } 50% { top: 0; opacity: 0.55; } }
+@keyframes gasstation-flit {
+  0% { transform: translate(var(--r), 0); } 8% { transform: translate(calc(var(--r) * 0.8), -3px); } 16% { transform: translate(calc(var(--r) * 0.3), -4px); }
+  24% { transform: translate(-1px, -2px); } 32% { transform: translate(calc(var(--r) * -0.5), -4px); } 40% { transform: translate(calc(var(--r) * -1), -1px); }
+  48% { transform: translate(calc(var(--r) * -0.7), 2px); } 56% { transform: translate(calc(var(--r) * -0.2), 1px); } 64% { transform: translate(1px, 3px); }
+  72% { transform: translate(calc(var(--r) * 0.4), 0); } 80% { transform: translate(calc(var(--r) * 0.2), -2px); } 90% { transform: translate(calc(var(--r) * 0.7), 2px); }
+  100% { transform: translate(var(--r), 0); } }
+
+/* the night on the open ground, holes where the lamps are */
+.gasstation-dark { background: rgba(4, 6, 22, 0.5); mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.gasstation-glow { mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 210, 130, 0.35), rgba(255, 190, 100, 0.08) 65%, transparent);
+  animation: gasstation-lantern 3.1s ease-in-out infinite alternate; }
+@keyframes gasstation-lantern { from { opacity: 0.8; } 40% { opacity: 1; } 60% { opacity: 0.85; } to { opacity: 0.95; } }
+
+/* words said: the clerk, the phone, the ice chest... */
+.gasstation-bubble { transform: translate(-50%, -100%); max-width: 130px; width: max-content; padding: 2px 4px; font-size: 5.5px; font-weight: 600; line-height: 1.3; color: #1e1a24;
+  background: #fffbe8; border: 1px solid #8a929c; border-radius: 3px; animation: gasstation-say 6.5s ease-out forwards; }
+.gasstation-bubble.clerk { border-color: #c8262e; }
+@keyframes gasstation-say { from { opacity: 0; } 5% { opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
+@keyframes gasstation-up { from { transform: translate(-50%, 3px); opacity: 0; } 15% { transform: translate(-50%, 0); opacity: 1; } 70% { opacity: 1; } to { transform: translate(-50%, -8px); opacity: 0; } }
+
+.gasstation-hot { cursor: pointer; }
+
+/* the panels: the slushie machine, the board */
+.gasstation-panel { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 176px; padding: 5px 7px 6px; box-sizing: border-box; font-size: 6px; line-height: 1.35; color: #1e1a24;
+  background: #f6f4ee; border: 1.5px solid #2a5ab8; border-radius: 3px; box-shadow: 0 0 0 1px #f2f6fa, 0 3px 10px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 2px; }
+.gasstation-panel h4 { margin: 2px 0 1px; font-family: VT323, monospace; font-size: 11px; font-weight: 400; line-height: 1; color: #c8262e; letter-spacing: 0.5px; text-align: center; }
+.gasstation-panel .tip { margin: 1px 0; font-size: 5.5px; color: #5a5a66; }
+.gasstation-panel .tip.gold { color: #a07a10; font-weight: 700; }
+.gasstation-panel > span { display: flex; gap: 4px; align-items: baseline; }
+.gasstation-panel > span em { font-style: normal; font-weight: 700; min-width: 44px; color: #2a5ab8; }
+.gasstation-panel > span b { font-weight: 500; }
+.gasstation-panel .none { color: #7a7a86; }
+.gasstation-panel .row { display: flex; gap: 6px; align-items: center; justify-content: center; }
+.gasstation-panel .cupbig { width: 22px; height: 34px; display: flex; flex-direction: column; padding: 1px 2px; box-sizing: border-box; background: rgba(210, 228, 240, 0.7);
+  border: 1px solid #3a3e48; clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%); }
+.gasstation-panel .cupbig i { flex: 1; }
+.gasstation-panel .taps { display: flex; flex-direction: column; gap: 2px; }
+.gasstation-panel .taps button, .gasstation-panel .btns button { font: inherit; font-size: 6px; font-weight: 800; padding: 1.5px 5px; border-radius: 2px; cursor: pointer; }
+.gasstation-panel .taps button { color: #fff; background: var(--c); border: 0.5px solid rgba(0, 0, 0, 0.4); text-shadow: 0.5px 0.5px 0 rgba(0, 0, 0, 0.5); box-shadow: inset 0 1px 0 var(--h); }
+.gasstation-panel .taps button:disabled { opacity: 0.45; cursor: default; }
+.gasstation-panel .btns { display: flex; gap: 3px; justify-content: flex-end; }
+.gasstation-panel .btns button { color: #1e1a24; background: #f2c230; border: 0; }
+.gasstation-panel .btns button.off { background: #c8ccd6; }
+
+/* the pump, close up */
+.gasstation-view { left: 12px; top: 56px; width: 196px; padding: 4px 5px 4px; box-sizing: border-box; color: #e8ecf4; background: linear-gradient(#eceef2, #c8ccd4);
+  border: 1px solid #5e6670; border-radius: 4px; box-shadow: 0 0 0 1px #2a2c34, 0 4px 14px rgba(0, 0, 0, 0.7); display: flex; flex-direction: column; gap: 2px; }
+.gasstation-view .pv-head { display: flex; align-items: baseline; gap: 4px; padding: 1px 4px; background: #d02a2a; border-radius: 2px; font-size: 6px; font-weight: 800; color: #fff4e0; }
+.gasstation-view .pv-head b { font-family: VT323, monospace; font-size: 10px; font-weight: 400; letter-spacing: 1px; }
+.gasstation-view .pv-head .target { margin-left: auto; color: #ffe070; }
+.gasstation-view .pv-head .target em { font-style: normal; font-family: VT323, monospace; font-size: 9px; }
+.gasstation-view .pv-face { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 4px; padding: 3px 4px; background: #101814; border: 1px solid #5e6670; border-radius: 2px; }
+.gasstation-view .lab { font-size: 5px; font-weight: 800; color: #9aa0a8; letter-spacing: 0.3px; }
+.gasstation-view .pv-big { height: 30px; display: flex; justify-content: flex-end; }
+.gasstation-view .pv-big.perfect { filter: drop-shadow(0 0 2px rgba(255, 220, 80, 0.9)); }
+.gasstation-view .pv-small { height: 11px; display: flex; justify-content: flex-end; align-items: center; gap: 1px; }
+.gasstation-view .pv-small i { font-style: normal; font-size: 4.5px; color: #ffb04a; align-self: flex-start; }
+.gasstation-view .seg { display: block; }
+.gasstation-view .pv-words { margin: 0; text-align: center; font-size: 6.5px; font-weight: 800; color: #1e1a24; }
+.gasstation-view .pv-words.perfect { color: #a07a00; font-size: 8px; }
+.gasstation-view .pv-words.over { color: #b8261a; }
+.gasstation-view .pv-ctl { display: flex; gap: 2px; justify-content: center; }
+.gasstation-view button { font: inherit; font-size: 6px; font-weight: 800; padding: 2px 4px; color: #1c1c22; background: #f2c230; border: 0; border-radius: 1.5px; cursor: pointer; touch-action: none; }
+.gasstation-view button:disabled { opacity: 0.4; cursor: default; }
+.gasstation-view button.off { background: #9aa0a8; }
+.gasstation-view .pv-handle { padding: 3px 8px; color: #fff; background: #26262c; box-shadow: inset 0 1px 0 #4a4a54; user-select: none; }
+.gasstation-view .pv-handle.on { background: #3a9a4a; box-shadow: inset 0 1px 0 #6ac87a, 0 0 4px rgba(120, 255, 150, 0.7); }
+.gasstation-view .pv-hint { margin: 0; text-align: center; font-size: 4.8px; color: #4a4e58; }
+
+/* the scratch-off */
+.gasstation-ticket { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 124px; padding: 4px 8px 4px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: #1e1a24; background: linear-gradient(135deg, #ffe27a, #f2c230 40%, #ff9a2a); border: 1px solid #a87a10; border-radius: 3px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+  background-image: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.35) 0 1px, transparent 1.5px), linear-gradient(135deg, #ffe27a, #f2c230 40%, #ff9a2a); background-size: 6px 6px, 100% 100%; }
+.gasstation-ticket .tk-head { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.gasstation-ticket .tk-head b { font-family: VT323, monospace; font-size: 13px; font-weight: 400; color: #2a6a2a; text-shadow: 1px 1px 0 #fff4c0; letter-spacing: 1px; }
+.gasstation-ticket .tk-head span { font-size: 4.8px; font-weight: 800; color: #6a3a0a; }
+.gasstation-ticket .tk-play { position: relative; border: 1px solid #a87a10; background: #fffbe8; }
+.gasstation-ticket .tk-cells { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+.gasstation-ticket .tk-cells span { display: flex; align-items: center; justify-content: center; font-family: VT323, monospace; font-size: 9px; color: #2a2a30; border: 0.3px dashed #e0c890; }
+.gasstation-ticket .tk-cells span.jp { font-size: 6px; color: #c8262e; }
+.gasstation-ticket .tk-cells span.win { color: #fff; background: #3a9a4a; }
+.gasstation-ticket canvas { position: absolute; left: 0; top: 0; cursor: crosshair; touch-action: none; transition: opacity 0.6s; }
+.gasstation-ticket canvas.gone { opacity: 0; pointer-events: none; }
+.gasstation-ticket .tk-words { margin: 0; font-size: 5.5px; font-weight: 800; text-align: center; }
+.gasstation-ticket .tk-words.win { color: #1e6a1e; font-size: 7px; }
+.gasstation-ticket .tk-words.lose { color: #6a3a0a; }
+.gasstation-ticket .tk-foot { display: flex; align-items: center; gap: 4px; width: 100%; }
+.gasstation-ticket .tk-foot i { font-size: 3.6px; color: #6a3a0a; flex: 1; }
+.gasstation-ticket .tk-foot button { font: inherit; font-size: 5.5px; font-weight: 800; padding: 1px 4px; color: #fff; background: #2a6a2a; border: 0; border-radius: 1.5px; cursor: pointer; }

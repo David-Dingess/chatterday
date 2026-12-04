@@ -1,6 +1,8 @@
 // What sort of device the page is on. Chatterday is a desktop app first, but the same page can be opened in a
 // browser, a tablet's included, so a few things check for that.
 
+/** A mouse or trackpad, not a phone's user agent, and not a touch screen with several fingers (an iPad says it is a Mac). */
+export const isComputer = () => matchMedia('(pointer: fine)').matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && navigator.maxTouchPoints < 2;
 /** A tablet: an iPad (which in Safari's usual mode says it is a Mac, and gives itself away only by its touch screen), or an
  *  Android tablet (whose browser leaves "Mobile" out of its name, as phones do not). */
 export const isTablet = () => {

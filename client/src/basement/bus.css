@@ -1,0 +1,14 @@
+/* The bus stop's menu (components/Clubhouse.tsx draws it; client/src/basement/index.ts busAsk opens it): the stairs'
+   menu, in the bus company's blue, two stops to a row once the route is long. */
+.act-menu.bus-menu { border-color: #6ab0ff; }
+.act-menu.bus-menu b { color: #6ab0ff; }
+.act-menu.bus-menu.wide { display: grid; grid-template-columns: 1fr 1fr; }
+.act-menu.bus-menu.wide b, .act-menu.bus-menu.wide .home { grid-column: 1 / -1; }
+.act-menu.bus-menu button { white-space: nowrap; }
+
+/* The bus on a ride, at a stop that is not the front yard's (busride.tsx BusRun): the front yard's bus, placed each frame. */
+.bus-run { position: absolute; left: 0; top: 0; display: block; pointer-events: none; will-change: transform; }
+.bus-run-pic { position: absolute; inset: 0; display: block; background: url(/basement/street/bus.png) 0 0 / 150px 72px no-repeat; image-rendering: pixelated; }
+.bus-run-door { position: absolute; display: block; background: linear-gradient(#1a1d26, #2a2e3a 70%, #50545e); opacity: 0; transition: opacity 0.12s; }
+.bus-run-lamp { position: absolute; left: -34px; width: 36px; height: 14px; display: block; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+  background: radial-gradient(ellipse 100% 50% at 100% 50%, rgba(255, 244, 200, 0.75), rgba(255, 236, 180, 0.2) 60%, transparent); }

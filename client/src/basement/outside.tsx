@@ -24,7 +24,7 @@ import { goFloor } from './index';
 import './outside.css';
 import { CornholeRoom } from './cornhole.tsx';
 import { SkyView, useSky } from './sky.tsx';
-import { SeasonAir } from '../season';
+import { OutdoorFall, SeasonAir } from '../season';
 import { OutdoorDecor } from '../holidays/outdoor';
 
 const ID = 'outside';
@@ -282,6 +282,7 @@ export function Room({ layout, mini, seated }: FitProps) {
       <i className="cf-dusk" style={{ inset: -DUSK_OVER, opacity: dusk, zIndex: 2980, maskImage: holes, WebkitMaskImage: holes } as CSSProperties} />
       {/* the season in the air (client/src/season.tsx): leaves, pollen, fireflies, flurries; what lies on the ground goes under everybody */}
       <SeasonAir scene="campsite" w={layout.w} h={layout.h} light={light} dusk={dusk} airZ={2981} groundZ={1} />
+      <OutdoorFall />
       {/* the holiday's decorations (client/src/holidays/outdoor.tsx), and a snowman while it snows */}
       <OutdoorDecor scene="campsite" seasons={(layout as { seasons?: string[] }).seasons} light={light} w={layout.w} h={layout.h} />
       {k > 0 && <i className={`cf-glow${burning ? '' : ' low'}`} style={{ left: fx - (50 + 80 * k), top: fy - 8 - (30 + 50 * k), width: 2 * (50 + 80 * k), height: 2 * (30 + 50 * k), zIndex: 2983, opacity: (0.28 + 0.6 * night) * Math.min(1, k * 1.3) }} />}

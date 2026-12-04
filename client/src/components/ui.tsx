@@ -9,6 +9,7 @@ import type { Presence, User } from '../types';
 import { outdoorsText } from '../basement/campfire';
 import { yardText } from '../basement/yard';
 import { lakeText } from '../basement/lake';
+import { sceneText } from '../basement/status';
 
 // The faces of whoever is talking just now. One loop for all of them, running only while somebody talks, flips their
 // mouths open and shut on the room's clock (mouthOpen), and writes nothing but a changed --talk: no React render.
@@ -88,8 +89,26 @@ export const STATE_TEXT: Record<Presence['state'], string> = {
 export const PLACE_TEXT: Record<string, string> = {
   gaming: 'Gaming', watching: 'Watching something', kitchen: 'Making something to eat', peeing: 'Peeing', pooping: 'Pooping',
   bathroom: 'In the bathroom', sleeping: 'Sleeping', working: 'Working', away: 'Away',
-  cleaning: 'Cleaning', exercising: 'Exercising', showering: 'In the shower', prompting: 'Prompting', doomscrolling: 'Doomscrolling', vcall: 'On a video call', calling: 'On the phone', imhere: "I'm here", chillin: 'Chillin',
+  cleaning: 'Cleaning', exercising: 'Exercising', showering: 'In the shower', prompting: 'Prompting', doomscrolling: 'Doomscrolling', reading: 'Reading', vcall: 'On a video call', calling: 'On the phone', imhere: "I'm here", chillin: 'Chillin',
 };
+/** A line of small text that scrolls slowly back and forth when it is too long for its room (2026-11-23: "Can
+ *  you make the message scroll if it doesn't fit?"), and sits still, as it was, when it fits. */
+export function Scroller({ text, className }: { text: string; className?: string }) {
+  const box = useRef<HTMLElement>(null), inner = useRef<HTMLSpanElement>(null);
+  const [over, setOver] = useState(0);
+  useEffect(() => {
+    const b = box.current, t = inner.current;
+    if (!b || !t) return;
+    const measure = () => setOver(Math.max(0, b.scrollWidth - b.clientWidth));      // (its own overflow: the line inside is inline, and has no width of its own to read)
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(b); ro.observe(t);
+    return () => ro.disconnect();
+  }, [text]);
+  const style = over > 16 ? ({ '--scroll': `${-over}px`, '--dur': `${Math.max(4, 2 + over / 22).toFixed(1)}s` } as CSSProperties) : undefined;
+  return <small ref={box} className={`${className ?? ''}${over > 16 ? ' scroller' : ''}`} style={style}><span ref={inner}>{text}</span></small>;
+}
+
 export function presenceText(p: Presence | undefined) {
   if (!p) return 'Offline';
   // Gaming or watching, said by hand while the PC sees the same: what it sees still shows, with the game's or site's name.
@@ -101,7 +120,7 @@ export function presenceText(p: Presence | undefined) {
     return p.voice ? `In voice · ${what}` : what[0].toUpperCase() + what.slice(1);
   }
   // out the east door: by the campfire, or about the campsite; out the west door: mowing, swimming, in the hot tub...
-  const outdoors = p.state !== 'offline' ? outdoorsText(p) ?? yardText(p) ?? lakeText(p) : null;
+  const outdoors = p.state !== 'offline' ? outdoorsText(p) ?? yardText(p) ?? lakeText(p) ?? sceneText(p) : null;
   if (outdoors) return p.voice ? `In voice · ${outdoors.toLowerCase()}` : outdoors;
   if (p.voice) return p.state === 'gaming' ? `In voice · gaming${p.label ? ` ${p.label}` : ''}` : p.state === 'away' ? 'In voice · away' : 'In voice';
   return p.label ? `${STATE_TEXT[p.state]} · ${p.label}` : STATE_TEXT[p.state];

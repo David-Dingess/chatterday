@@ -3,7 +3,7 @@
 // room's own pictures are unchanged (it is all on or off by the date). `?date=MM-DD` (or YYYY-MM-DD) and `?hour=21` in
 // the address preview a day and an hour.
 //
-// What moves (the tree's lights, the garland's bulbs, a lantern's candle, the yule log's flames) moves by the
+// What moves (the trees' lights, the snow in the clubhouse's globe, the garland's bulbs, a lantern's candle, the yule log's flames) moves by the
 // stylesheet alone, a frame at a time: no state changes while it does, and none at all with reduced motion. None of it
 // throws light on anybody: the lights are in the pictures themselves.
 import { memo, useEffect, useMemo, useState } from 'react';
@@ -55,7 +55,7 @@ function useDark() {
 /** Lanterns: frame 0 by day, frames 1 and 2 (the candle flickering) once lit. */
 const LANTERNS = new Set(['jack', 'gourd']);
 /** Pictures that step through all their frames, always: [class, frames]. */
-const MOVES: Record<string, string> = { tree: 'tw3', yulelog: 'tw2' };
+const MOVES: Record<string, string> = { tree: 'tw3', yulelog: 'tw2', bigtree: 'tw4', bigglobe: 'tw16' };
 
 /** One picture in the room, top-left corner at (x, y). */
 function Thing({ name, x, y, z, flip, lit, w: wide }: { name: string; x: number; y: number; z?: number; flip?: boolean; lit?: boolean; w?: number }) {
@@ -66,7 +66,7 @@ function Thing({ name, x, y, z, flip, lit, w: wide }: { name: string; x: number;
   let cls = 'hol';
   if (s.tile) {
     style.backgroundSize = `${w}px ${h * f.length}px`;
-    cls += ' tile';
+    cls += ' hol-run';      // (not 'tile': that is the video grid's class, black and rounded)
     if (f.length > 1) cls += ' tile-tw';
   } else {
     style.backgroundSize = `${w * f.length}px ${h}px`;

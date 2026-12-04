@@ -31,6 +31,7 @@ It is built for a small group. The house has six desks, and each desk turns into
 - One voice chat and a side room for a couple of people off doing something else.
 - Screen sharing. Share a window and the others hear that program and nothing else. A share nobody is watching drops to 2 frames a second until somebody looks.
 - With an LGPL build of ffmpeg packed into the installer (optional, see [docs/FFMPEG.md](docs/FFMPEG.md)), the desktop app captures with the graphics card's own encoder, which is much lighter on a PC that's also running a game.
+- Cameras: turn yours on in a voice chat, and everybody's show as tiles beside the shared screens. The Screens view opens on every shared screen and camera at once.
 - A mic test, a noise gate, push to talk, and per-person volume.
 - Louder voices are turned down to match the quietest one, so nobody booms.
 
@@ -48,16 +49,19 @@ It is built for a small group. The house has six desks, and each desk turns into
 - A soundboard that belongs to the group. Add a sound and everyone gets the button.
 - A shared Player. Type a song or paste a YouTube link and it plays for everyone in voice at the same moment.
 - A whiteboard on the wall that anyone can draw on, and Draw & Guess on it: one person draws a word only they can see, and everyone else guesses.
-- Entrance and exit sounds, a doorbell when somebody signs on, a wave to call somebody over.
+- Entrance and exit sounds (pick one off the soundboard, or upload a clip of your own in Settings), a doorbell when somebody signs on, a wave to call somebody over.
+- A shared browser: one web page, running hidden on the host's PC, that everybody can open, watch and drive together, picture and sound. It uses the host's own Google Chrome (or Electron), so whatever the host is signed in to there, everybody sees. Off with `CHATTERDAY_BROWSER=0` in `.env`.
 
 **Games**
 
 - A game table for up to four: Hearts, Spades, Rummy, Mahjong (with a coach that says how far your hand is from ready), Chess, Checkers, Go, Four in a Row and Mancala. Empty seats can be filled by the house.
 - An arcade machine with four games of its own and a high-score board.
-- A football to kick round the room, and paper to throw at the kitchen bin. The house keeps count.
+- Paper to throw at the kitchen bin. The house keeps count.
+- A rack of six Nerf guns in the unfinished basement. Take one and it stays in your hand on every floor; two or more out is a war.
 - A sudoku book on the coffee table.
 - Downstairs and outside, more (see below): pool, darts, Texas Hold'em, shuffleboard, bowling, beer pong, cornhole, horseshoes, bocce, fishing and mini golf.
-- **Play Games** lists all 21 games. Pick one and your character walks there, down the stairs or out the door if it has to.
+- Every game has tables of its own, so any number can be going at once.
+- **Play Games** lists every game in the house and out on the bus. Pick one and your character walks there, down the stairs, out the door or onto the bus if it has to.
 - Trophies for all of it, on a rack in the basement, with a progress bar for the ones you haven't earned yet.
 
 ![The game table](docs/screenshots/games.png)
@@ -80,7 +84,13 @@ The house has more than one floor. Take the stairs down, or walk out of a side d
 
 ![The D&D room](docs/screenshots/dnd.png)
 
-**The unfinished basement.** A bare bulb, an old couch, the laundry and the trophy rack.
+**The unfinished basement.** A bare bulb, an old couch, the laundry, the trophy rack and the Nerf rack.
+
+**The recording studio.** A control room with a big console and a live room with a drum kit, amps and a beat machine everybody can program together.
+
+**The library.** Oak panels, floor-to-ceiling bookcases, a fire, and chess by the fire with both players at the board.
+
+**The home gym.** A mirror wall, a power rack, a bench press, a heavy bag and a treadmill, each a little game of its own.
 
 **The campsite**, out the east door: a fire, chairs, a tent and cornhole. At night it's lit by the fire and the lanterns.
 
@@ -98,6 +108,15 @@ The house has more than one floor. Take the stairs down, or walk out of a side d
 
 ![Mini golf](docs/screenshots/minigolf.png)
 
+**Out the front door**: the front yard and the street, with a hoop at the kerb, traffic both ways and a bus stop. The bus goes to:
+
+- a go-kart track, batting cages, an archery range, a tennis court and a soccer field;
+- a carnival midway (a Ferris wheel, the high striker, balloon darts, the ring toss) and, along the boardwalk, an arcade with skee-ball, air hockey, a claw machine and pinball;
+- a beach with volleyball, a drive-in whose big screen shows real screen shares, an all-night diner with a grill to work, and a gas station at 2 AM with scratch-offs;
+- a downtown rooftop, a mountain overlook, hot springs in the snow, a desert motel pool, a Japanese garden, a ski lodge, a city park, a lazy river, and a speakeasy casino with roulette, blackjack and slots (play chips only).
+
+Every place has its own food and drink, and its own music player tuned to it (searched on YouTube with the host's key; without a key it plays the lo-fi radio).
+
 Outside follows the real time of day and the season, like the yard upstairs.
 
 **The house**
@@ -105,7 +124,7 @@ Outside follows the real time of day and the season, like the yard upstairs.
 - Characters, pets and desks that each person builds from parts (see below).
 - Real weather and the real time of day in the yard, for the town you pick. The yard changes with the season.
 - Click any seat, or any patch of floor, and your character goes there.
-- Grab a drink from the fridge, take a shower, sweep the floor, work out, sink into a bean bag with your phone.
+- Grab a drink from the fridge, take a shower, sweep the floor, work out, sink into a bean bag with your phone, or curl up with a book (the Reading status).
 - Dance, hug, high five, or punch somebody. Pet a pet. Cats climb the cat tree.
 - Birthdays (balloons, cake, party hat), pumpkins in October, a tree in December.
 - A picture of your choosing in the gold frame on the lounge wall, and your group's photos in the smaller frames beside it. The photos change every day at the house's midnight, with no photo shown twice in a row.

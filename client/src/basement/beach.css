@@ -1,0 +1,95 @@
+/* The beach (beach.tsx). Everything is in the room's own dots. */
+.beach-sea, .beach-layer, .beach-castle, .beach-puff, .beach-sign, .beach-hot, .beach-wood, .beach-fire, .beach-smoke, .beach-ember, .beach-glow,
+.beach-torch, .beach-lampglow, .beach-shadow, .beach-ring, .beach-ball, .beach-rally, .beach-say, .beach-dusk, .beach-flash, .beach-last,
+.beach-panel, .beach-catch, .beach-hud { position: absolute; display: block; }
+
+/* the sea's canvases: one dot a pixel, kept crisp */
+.beach-sea { left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
+.beach-layer { left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.beach-layer > i { position: absolute; display: block; pointer-events: none; }
+
+/* a ring of ripples round whoever is in the water, where the sea meets them */
+.beach-ripple { height: 4px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(236, 250, 250, 0.7), 0 1px 0 rgba(20, 60, 80, 0.25); animation: beach-ripple 1.6s ease-in-out infinite alternate; }
+@keyframes beach-ripple { from { transform: scaleX(0.9); opacity: 0.75; } to { transform: scaleX(1.12); opacity: 1; } }
+
+/* gulls and their shadows */
+.beach-gull { left: 0; top: 0; width: 18px; height: 10px; background: url(/basement/beach/gull.png) 0 0 / 72px 10px no-repeat; image-rendering: pixelated; will-change: transform; }
+.beach-gullshadow { left: 0; top: 0; width: 10px; height: 3px; border-radius: 50%; background: rgba(40, 30, 20, 0.18); }
+
+/* the sandcastle (castle.png, a stage to a cell), and the sand it throws up when kicked */
+.beach-castle { background: url(/basement/beach/castle.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; }
+.beach-puff { width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; border-radius: 1px; background: #e2c892; box-shadow: 0 0 0 0.5px #a8865a; pointer-events: none; opacity: 0; animation: beach-puff 0.9s ease-out forwards; }
+.beach-puff.small { width: 2px; height: 2px; animation-duration: 0.6s; }
+@keyframes beach-puff { 0% { transform: translate(0, 0); opacity: 1; } 55% { opacity: 1; } 100% { transform: translate(var(--sx), calc(var(--sy) + 10px)); opacity: 0; } }
+
+/* the driftwood sign's records, painted on */
+.beach-sign { display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: VT323, monospace; font-size: 6px; line-height: 5.6px; font-weight: 400;
+  color: #3a2a24; white-space: nowrap; overflow: hidden; pointer-events: none; letter-spacing: 0.2px; }
+.beach-sign span:first-child { color: #8a2a1a; }
+
+.beach-hot { cursor: pointer; }
+
+
+/* the bonfire: the wood (wood.png), the flames (fire.png), smoke, sparks rising, the glow */
+.beach-wood { background: url(/basement/beach/wood.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; }
+.beach-fire { background: url(/basement/beach/fire.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; animation: beach-fire 0.52s steps(4) infinite; }
+.beach-fire.embers { animation-duration: 2.4s; }
+@keyframes beach-fire { to { background-position-x: var(--to); } }
+.beach-smoke { width: 4px; height: 4px; background: #8c8a86; border-radius: 1px; pointer-events: none; animation: beach-smoke 3.4s linear infinite; }
+@keyframes beach-smoke { 0% { transform: translate(0, 0) scale(0.6); opacity: 0; } 15% { opacity: 0.7; } 100% { transform: translate(12px, -50px) scale(2.6); opacity: 0; } }
+.beach-ember { width: 1.5px; height: 1.5px; background: #fff2b0; box-shadow: 0 0 1.5px 1px rgba(255, 150, 50, 0.9); pointer-events: none; animation: beach-ember 1.9s ease-out infinite; }
+@keyframes beach-ember { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(var(--dx), -34px); opacity: 0; } }
+.beach-glow { pointer-events: none; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 168, 70, 0.55), rgba(255, 120, 40, 0.22) 55%, transparent); animation: beach-glow 0.9s steps(3) infinite alternate; }
+.beach-glow.low { background: radial-gradient(closest-side, rgba(220, 70, 30, 0.5), rgba(160, 40, 20, 0.15) 55%, transparent); animation-duration: 2.6s; }
+.beach-glow.lamp { background: radial-gradient(closest-side, rgba(255, 226, 150, 0.5), rgba(255, 200, 120, 0.15) 55%, transparent); animation: none; }
+.beach-glow.lamp.torch { background: radial-gradient(closest-side, rgba(255, 170, 80, 0.55), rgba(255, 120, 40, 0.18) 55%, transparent); animation: beach-glow 0.6s steps(3) infinite alternate; }
+@keyframes beach-glow { from { filter: brightness(0.82); } to { filter: brightness(1.08); } }
+.beach-torch { background: url(/basement/beach/fire.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; animation: beach-fire 0.44s steps(4) infinite; }
+.beach-lampglow { width: 12px; height: 8px; border-radius: 50%; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 250, 220, 0.95), rgba(255, 220, 150, 0.3) 60%, transparent); }
+
+/* the volleyball, its shadow, and the ring round the shadow: white while it can be met, gold at the moment to bump it */
+.beach-ball { left: 0; top: 0; background: url(/basement/beach/ball.png) 0 0 no-repeat; image-rendering: pixelated; pointer-events: none; will-change: transform; }
+.beach-shadow { left: 0; top: 0; width: 8px; height: 3px; border-radius: 50%; background: rgba(50, 34, 20, 0.85); pointer-events: none; will-change: transform; transform-origin: 4px 1.5px; }
+.beach-ring { left: 0; top: 0; border-radius: 50%; pointer-events: none; will-change: transform; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.beach-ring.live { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 0 0 1px rgba(40, 30, 20, 0.3); }
+.beach-ring.sweet { box-shadow: inset 0 0 0 1.5px #ffe46a, 0 0 3px 1px rgba(255, 210, 80, 0.9); background: rgba(255, 228, 106, 0.18); }
+.beach-rally { transform: translateX(-50%); font-family: VT323, monospace; font-size: 9px; line-height: 1; color: #fff6c8; white-space: nowrap; pointer-events: none;
+  text-shadow: 1px 1px 0 #2a1e14, -1px 0 0 #2a1e14, 0 -1px 0 #2a1e14, 1px 0 0 #2a1e14; }
+.beach-rally.score { font-size: 10px; color: #ffe04a; }
+
+/* on court: the room's clicks, and my bar along the bottom */
+.beach-catch { cursor: crosshair; }
+.beach-hud { left: 50%; bottom: 3px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 2px 6px; white-space: nowrap; font-size: 7px; line-height: 1.2;
+  color: #f4efe2; background: rgba(40, 30, 22, 0.9); border: 1px solid #c8a46a; border-radius: 3px; cursor: default; }
+.beach-hud > span:first-child { font-family: VT323, monospace; font-size: 10px; color: #ffd890; }
+.beach-hud .keys { color: #c8b8a0; }
+.beach-hud button { font: inherit; font-size: 7px; font-weight: 700; padding: 1px 4px; color: #2a1e14; background: #f2d8a0; border: 0; border-radius: 2px; cursor: pointer; }
+
+/* a word over somebody: a bump, the whistle */
+.beach-say { transform: translateX(-50%); font-size: 7px; font-weight: 800; line-height: 1; white-space: nowrap; color: #f4f1e6; pointer-events: none;
+  text-shadow: 1px 1px 0 #1c1c22, -1px 0 0 #1c1c22, 0 -1px 0 #1c1c22, 1px 0 0 #1c1c22; animation: beach-rise 1s ease-out forwards; }
+.beach-say.gold { color: #ffe04a; }
+.beach-say.whistle { color: #ff8a7a; animation-duration: 1.6s; }
+@keyframes beach-rise { from { transform: translate(-50%, 3px) scale(0.8); opacity: 0; } 15% { transform: translate(-50%, 0) scale(1.06); opacity: 1; } 75% { opacity: 1; } to { transform: translate(-50%, -6px); opacity: 0; } }
+
+/* night: dark, with holes where the fire, the torches and the lamps are */
+.beach-dusk { background: rgb(6, 10, 34); pointer-events: none; transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+
+/* what just happened, along the bottom; my own flash (a miss) above it */
+.beach-last { left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 6px; line-height: 1; padding: 2px 4px; background: rgba(0, 0, 0, 0.72); color: #f2e6cc; border-radius: 2px; white-space: nowrap; pointer-events: none; }
+.beach-flash { left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 8px; font-weight: 800; color: #ffe04a; transition: opacity 0.3s; white-space: nowrap; pointer-events: none;
+  text-shadow: 1px 1px 0 #1c1c22, -1px 0 0 #1c1c22, 0 -1px 0 #1c1c22, 1px 0 0 #1c1c22; }
+
+
+/* the records on the notice board */
+.beach-panel { left: 50%; top: 20px; transform: translateX(-50%); width: 190px; padding: 6px 9px 8px; color: #f4f1e6; background: rgba(18, 26, 34, 0.95); border: 1px solid #3a6a8a;
+  box-shadow: 0 0 0 1px #f2c230, 2px 3px 0 rgba(0, 0, 0, 0.4); font-size: 7px; line-height: 1.35; cursor: pointer; }
+.beach-panel h4 { margin: 0 0 2px; font-size: 7.5px; color: #f2c230; letter-spacing: 0.4px; text-transform: uppercase; }
+.beach-panel span + h4 { margin-top: 5px; }
+.beach-panel span { display: flex; gap: 4px; white-space: nowrap; }
+.beach-panel span.sub { color: #b8c4cc; font-size: 6px; }
+.beach-panel em { font-style: normal; color: #f2c230; width: 8px; flex: none; }
+.beach-panel b { margin-left: auto; font-weight: 400; color: #8ae8ff; }
+.beach-panel i { color: #c8b8a0; font-style: normal; font-size: 6px; overflow: hidden; text-overflow: ellipsis; }
+.beach-panel span.me { color: #ffe9a0; }
+.beach-panel span.none { opacity: 0.6; }

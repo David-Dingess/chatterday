@@ -1,5 +1,7 @@
-// The game table: one table, one game at a time, shared by everybody. Somebody picks a game, people take seats,
-// somebody presses Start. The whole game lives here, in memory (a restart loses it, which is fine), every move is
+// The game tables: every game has a table of its own (2026-11-22; until then there was one table, and one game at a
+// time, so a game somebody had set up and left shut all the others). Any of them can be going at once, and nobody is
+// kept out of one by another. Somebody picks a game, people take seats, somebody presses Start: `makeTable` is one
+// table, `makeTables` is all of them, each sent to the pages under its game's name (`key`). The whole game lives here, in memory (a restart loses it, which is fine), every move is
 // checked here, and each person is sent only what they may see: their own hand, the table, and how many cards the
 // others hold. The rules of each game are in server/games/, as plain functions that know nothing about sockets.
 //
@@ -53,7 +55,10 @@ export type TableView = {
   min: number; bots: boolean;
 };
 
-export function makeTable(io: TableIO) {
+/** One table. With `only`, it is that game's own table: no other game can be put on it, and everything it sends
+ *  says which table it is from (`key`). Without, it takes whichever game is picked (the tests use it that way). */
+export function makeTable(io: TableIO, only?: string) {
+  const tag = only ? { key: only } : {};
   const later = io.later ?? ((fn, ms) => { setTimeout(fn, ms).unref(); });
   const now = io.now ?? Date.now;
   const rng: Rng = io.rng ?? (() => crypto.randomInt(0x1_0000_0000) / 0x1_0000_0000);
@@ -87,8 +92,8 @@ export function makeTable(io: TableIO) {
     };
   }
   /** One snapshot each, to everybody connected. */
-  function push() { for (const id of io.everyone()) io.send(id, { t: 'game', table: view(id) }); }
-  const refuse = (userId: string, error: string) => io.send(userId, { t: 'game', error });
+  function push() { for (const id of io.everyone()) io.send(id, { t: 'game', ...tag, table: view(id) }); }
+  const refuse = (userId: string, error: string) => io.send(userId, { t: 'game', ...tag, error });
 
   function toLobby() {
     gameId++;
@@ -158,11 +163,12 @@ export function makeTable(io: TableIO) {
     switch (d.op) {
       case 'sync': {                // "what is on the table?": asked when a page connects
         const back = awayAt.delete(userId);
-        if (back && me >= 0) push(); else io.send(userId, { t: 'game', table: view(userId) });
+        if (back && me >= 0) push(); else io.send(userId, { t: 'game', ...tag, table: view(userId) });
         return;
       }
       case 'pick': {                // choose the game (or none): only between games
         if (phase === 'playing') return refuse(userId, 'A game is being played. End it first.');
+        if (only && d.kind !== null && d.kind !== only) return;      // (this table is for one game)
         if (d.kind === null) { kind = null; seats = []; host = null; toLobby(); return push(); }
         if (typeof d.kind !== 'string' || !Object.hasOwn(GAMES, d.kind)) return;
         // People stay where they are sitting if the new game has that seat (partners stay partners), or move up to a free one.
@@ -276,4 +282,31 @@ export function makeTable(io: TableIO) {
   const going = (): string | null => (kind && phase === 'playing' ? TITLES[kind] ?? kind : null);
 
   return { handle, gone, view, playing, going, /** for tests: the game itself */ peek: () => ({ kind, phase, seats, state }) };
+}
+
+/** Every game's table, each on its own. A page says which table it means with `key` (the game's name); "what is on
+ *  the tables?" (`sync`) with no key is answered by all of them. */
+export function makeTables(io: TableIO) {
+  const tables: Record<string, ReturnType<typeof makeTable>> = {};
+  for (const k of Object.keys(GAMES)) tables[k] = makeTable(io, k);
+  const all = Object.values(tables);
+  const of = (key: unknown) => (typeof key === 'string' && Object.hasOwn(tables, key) ? tables[key] : null);
+
+  /** Something from a person's page. Nothing in `d` is trusted. */
+  function handle(userId: string, d: any) {
+    if (!d || typeof d !== 'object' || typeof d.op !== 'string') return;
+    // (a page from before the tables were split says only which game it picks)
+    const t = of(d.key) ?? (d.op === 'pick' ? of(d.kind) : null);
+    if (t) return t.handle(userId, d);
+    if (d.op === 'sync' && d.key === undefined) for (const x of all) x.handle(userId, d);
+  }
+  function gone(userId: string) { for (const x of all) x.gone(userId); }
+  /** The game somebody is sat at: one being played, before one still waiting to start. */
+  function playing(userId: string) {
+    const mine = all.map((x) => x.playing(userId)).filter((m): m is { game: string; waiting: boolean } => !!m);
+    return mine.find((m) => !m.waiting) ?? mine[0] ?? null;
+  }
+  /** The game under way at one table (for whoever is watching it: "Spectating Chess"). */
+  const going = (key: unknown): string | null => of(key)?.going() ?? null;
+  return { handle, gone, playing, going, /** for tests */ table: of };
 }

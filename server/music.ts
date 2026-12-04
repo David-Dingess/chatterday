@@ -6,6 +6,8 @@
 // comes from YouTube's public oEmbed endpoint.
 import { getKV } from './db.ts';
 
+import { STATIONS } from '../shared/stations.ts';
+
 export type Found = { videoId: string; title: string; seconds: number };
 /** `auto`: put on by autoplay, after `by`'s pick. `singer`: a karaoke sign-up, sung by them (server/basement/karaoke.ts). */
 export type Song = Found & { id: number; by: string; alts: Found[]; auto?: boolean; singer?: string };
@@ -125,9 +127,55 @@ async function lofiRadio(): Promise<Found[]> {
   return [LOFI_KNOWN];
 }
 
+// ── the scenes' own stations (shared/stations.ts) ──
+// "radio:<scene>" is that scene's music: its live search (24/7 streams whose titles match), then its long-video search,
+// then the lo-fi, as the song and its stand-ins, so a dead or blocked stream falls through to the next one (the 'bad'
+// op in index.ts) and a search that finds nothing still plays the lo-fi. Kept an hour; an empty answer is not kept.
+const stationKept = new Map<string, { at: number; found: Found[] }>();
+/** A search through YouTube's official API with the host's key (none: nothing found, and the station plays the lo-fi).
+ *  `live`: streams live now; otherwise long videos (over 20 minutes), with their lengths. */
+async function searchFor(q: string, live: boolean): Promise<{ f: Found; live: boolean }[]> {
+  const key = youtubeKey();
+  if (!key) return [];
+  const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&${live ? 'eventType=live' : 'videoDuration=long'}&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`;
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`YouTube search said ${r.status}`);
+  const out: { f: Found; live: boolean }[] = (((await r.json()) as any).items ?? []).filter((i: any) => PLAYABLE.test(i.id?.videoId ?? ''))
+    .map((i: any) => ({ f: { videoId: String(i.id.videoId), title: cut(unescape(String(i.snippet?.title ?? '')).replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '')), seconds: 0 }, live }));
+  if (!live && out.length) {
+    try { const more = await videoDetails(out.map((o) => o.f.videoId), key); for (const o of out) o.f.seconds = more.get(o.f.videoId)?.seconds ?? 0; }
+    catch { /* without lengths, none of them counts as long enough */ }
+  }
+  return out;
+}
+async function stationRadio(id: string): Promise<Found[]> {
+  const st = STATIONS[id];
+  const kept = stationKept.get(id);
+  if (kept && Date.now() - kept.at < 3_600_000) return kept.found;
+  const found: Found[] = [];
+  const add = (f: Found) => { if (!found.some((x) => x.videoId === f.videoId)) found.push(f); };
+  if (st.video) add({ videoId: st.video, title: await titleOf(st.video), seconds: 0 });     // (a fixed pick, first)
+  try {
+    if (st.live) {
+      for (const r of await searchFor(st.live, true)) {                                     // live now
+        if (r.live && (!st.must || st.must.test(r.f.title)) && !st.not?.test(r.f.title) && found.length < 3) add({ ...r.f, seconds: 0 });
+      }
+    }
+    if (st.mix) {
+      for (const r of await searchFor(st.mix, false)) {                                      // over 20 minutes
+        if (!r.live && r.f.seconds >= 1200 && !st.not?.test(r.f.title) && found.length < 6) add(r.f);
+      }
+    }
+  } catch (e) { console.error(`[music] looking for the ${id} station:`, e); }
+  if (found.length) stationKept.set(id, { at: Date.now(), found });
+  else console.error(`[music] nothing found for the ${id} station: playing the lo-fi`);
+  return [...found, ...await lofiRadio()];
+}
+
 /** The top results for what somebody typed: a link plays that video, anything else is searched for on YouTube. */
 export async function findVideos(text: string): Promise<Found[]> {
   if (text === LOFI_RADIO) return lofiRadio();
+  if (text.startsWith('radio:') && Object.hasOwn(STATIONS, text.slice(6))) return stationRadio(text.slice(6));
   const q = text.trim().slice(0, 200);
   const linked = videoIdOf(q);
   if (linked) return [{ videoId: linked, title: await titleOf(linked), seconds: 0 }];

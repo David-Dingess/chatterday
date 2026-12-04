@@ -1,8 +1,8 @@
 // Everybody's pictures. Nobody's character, pet or desk comes from the server as a picture: the server passes on
 // what each person picked (their `look`, `pet` and `desk`), and this app draws the sprite sheets itself with the
 // code in ./draw, once for each different look, and keeps them as images in memory.
-import { drawNudeSheet, drawSheet, faceY, marksOf as marksOfLook, SPRITE_ROWS, SPRITE_UP } from './draw/avatar.ts';
-import type { Marks } from './draw/avatar.ts';
+import { drawNudeSheet, drawSheet, faceY, marksOf as marksOfLook, personOf, SPRITE_ROWS, SPRITE_UP } from './draw/avatar.ts';
+import type { Marks, Person } from './draw/avatar.ts';
 import { drawDesk, ledOf } from './draw/desk.ts';
 import type { DeskArt } from './draw/desk.ts';
 import type { Picture } from './draw/kit.ts';
@@ -140,3 +140,18 @@ export function deskPics(desk: Desk | null | undefined, accent: string): DeskPic
   return { desk: a, chair: b, back: c, art };
 }
 const arts = new Map<string, DeskArt>();
+
+/** Somebody as the drawing code describes them (for what the app draws on them itself: the arms round a gun, which
+ *  have to be in their own sleeves), from their look. */
+const people = new Map<string, Person>();
+export function personFor(user: Pick<User, 'id' | 'look' | 'color'>): Person {
+  const look = lookOf(user), accent = personColor(user);
+  const key = `${accent}|${JSON.stringify(look)}`;
+  let p = people.get(key);
+  if (!p) {
+    p = personOf(look, accent);
+    people.set(key, p);
+    if (people.size > 60) people.delete(people.keys().next().value!);
+  }
+  return p;
+}

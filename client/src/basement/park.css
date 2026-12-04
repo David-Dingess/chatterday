@@ -1,0 +1,13 @@
+/* The city park (park.tsx). Everything is in the room's own dots. */
+.park-cv, .park-seesaw, .park-round, .park-dusk, .park-glow { position: absolute; display: block; pointer-events: none; }
+.park-cv { image-rendering: pixelated; }
+
+/* the seesaw's plank (9 frames of 72 x 24; at rest, its left end down), the roundabout's top (at rest) */
+.park-seesaw { width: 72px; height: 24px; background: url(/basement/park/seesaw.png) 0 0 / 648px 24px no-repeat; image-rendering: pixelated; }
+.park-round { background: url(/basement/park/roundabout.png) 0 0 no-repeat; image-rendering: pixelated; }
+
+/* night: dark, with holes where the lamps are; the lamps glowing */
+.park-dusk { background: rgb(6, 10, 28); transition: opacity 2s linear; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-composite: intersect; -webkit-mask-composite: source-in; }
+.park-glow { width: 20px; height: 14px; mix-blend-mode: screen; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 236, 190, 0.95), rgba(255, 196, 110, 0.35) 50%, transparent);
+  animation: park-flicker 3.6s ease-in-out infinite; }
+@keyframes park-flicker { 0%, 100% { opacity: 1; } 45% { opacity: 0.86; } 70% { opacity: 0.95; } }

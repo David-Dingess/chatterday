@@ -203,7 +203,7 @@ function Overlay() {
   const g = useGame();
   const me = useStore((s) => s.me?.id);
   const flight = useLocal((s) => s.flight);
-  const light = useLocal((s) => s.light);
+  const light = 1;            // (the patio's table is floodlit: full daylight here even at night, or nobody can play)
   const ref = useRef<HTMLCanvasElement>(null);
   const close = () => useLocal.setState({ open: false });
   const shown = flight?.after ?? g;

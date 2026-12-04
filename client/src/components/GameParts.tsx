@@ -9,7 +9,8 @@ import { Avatar } from './ui';
 /** How many screen dots a sprite dot gets in this view (2 to 6): see Games, which measures it. */
 export const Scale = createContext(2);
 
-const MARKS = ['robot', 'cards', 'pits', 'pool', 'darts', 'shuffle', 'bowling', 'golf', 'chips', 'cornhole', 'pong', 'shoes', 'bocce', 'fish', 'chess', 'checkers', 'go', 'four', 'mahjong', 'sudoku'] as const;
+const MARKS = ['robot', 'cards', 'pits', 'pool', 'darts', 'shuffle', 'bowling', 'golf', 'chips', 'cornhole', 'pong', 'shoes', 'bocce', 'fish', 'chess', 'checkers', 'go', 'four', 'mahjong', 'sudoku',
+  'kart', 'bat', 'target', 'racket', 'bell', 'skee', 'puck', 'claw', 'volley', 'reel', 'castle', 'grill', 'plunge'] as const;      // (the order of scripts/make-games.py's MARKS)
 /** A 16x16 pixel mark: a robot head (a computer player), a hand of cards, a mancala board, or one of the basement's
  *  games (the eight ball, a dartboard, a shuffleboard weight, a pin and ball, a flag, a poker chip), cornhole, or the
  *  backyard's (a rack of cups, a horseshoe, two bocce balls and the pallino), a fish (the lake), and the card table's board

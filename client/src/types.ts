@@ -9,9 +9,9 @@ export type { Look, PetLook, Desk };
 export type User = { id: string; name: string; color: string; avatar: string | null; emoji: string; role: string; status: string; look: Look | null; pet: PetLook | null; desk: Desk | null; talk?: number | null; birthday?: string | null; seenAt?: number | null };
 export type Me = User & { theme: Theme | null; invisible: boolean; entrance?: number | null; exit?: number | null; /** my settings as the server last had them, and when they were changed */ prefs?: Record<string, unknown> | null; prefsAt?: number };
 export type Channel = { id: number; name: string; kind: 'text' | 'voice'; position: number };
-export type VoiceInfo = { channelId: number; muted: boolean; deafened: boolean; sharing: boolean; /** whose shared screens they have open */ watching?: string[]; /** they have the Player's video large */ big?: boolean;
+export type VoiceInfo = { channelId: number; muted: boolean; deafened: boolean; sharing: boolean; /** their camera is on */ camera?: boolean; /** whose shared screens they have open */ watching?: string[]; /** whose cameras they have open */ seeing?: string[]; /** they have the Player's video large */ big?: boolean;
   /** what they are sharing, in a few words ("Elden Ring", "Screen 1") */ label?: string };
-export type Place = '' | 'gaming' | 'watching' | 'kitchen' | 'peeing' | 'pooping' | 'bathroom' | 'sleeping' | 'working' | 'cleaning' | 'exercising' | 'showering' | 'prompting' | 'doomscrolling' | 'vcall' | 'calling' | 'away' | 'here' | 'imhere' | 'chillin';
+export type Place = '' | 'gaming' | 'watching' | 'kitchen' | 'peeing' | 'pooping' | 'bathroom' | 'sleeping' | 'working' | 'cleaning' | 'exercising' | 'showering' | 'prompting' | 'doomscrolling' | 'reading' | 'vcall' | 'calling' | 'away' | 'here' | 'imhere' | 'chillin';
 export type Presence = { state: 'offline' | 'away' | 'desk' | 'gaming' | 'watching'; label: string; voice: VoiceInfo | null; place?: Place; since?: number; /** which desk and bunk they hold while online (0 to 5), 6 and up for a visitor with a laptop, -1 if none */ slot?: number;
   /** With place 'here': the seat they clicked (living3, seat2, table0), or the point on the floor they are standing at. */
   at?: { x: number; y: number; seat?: string };

@@ -63,7 +63,7 @@ export const LOOK_OPTIONS = {
   ],
   top: [
     o('tee', 'T-shirt'), o('long', 'Long sleeve'), o('tank', 'Tank top'), o('crop', 'Crop top'), o('polo', 'Polo'), o('shirt', 'Shirt'), o('jersey', 'Jersey'), o('sweater', 'Sweater'),
-    o('turtleneck', 'Turtleneck'), o('hoodie', 'Hoodie'), o('jacket', 'Jacket'), o('varsity', 'Varsity jacket'), o('cardigan', 'Cardigan'), o('blazer', 'Blazer'), o('vest', 'Vest and shirt'), o('overalls', 'Overalls'), o('dress', 'Dress'),
+    o('turtleneck', 'Turtleneck'), o('hoodie', 'Hoodie'), o('jacket', 'Jacket'), o('varsity', 'Varsity jacket'), o('cardigan', 'Cardigan'), o('blazer', 'Blazer'), o('hussar', 'Hussar jacket'), o('vest', 'Vest and shirt'), o('overalls', 'Overalls'), o('dress', 'Dress'),
   ],
   pattern: [
     o('plain', 'Plain'), o('stripes', 'Stripes'), o('hoops', 'Hoops'), o('vstripes', 'Pinstripes'), o('check', 'Check'), o('plaid', 'Plaid'), o('dots', 'Dots'), o('quilt', 'Quilted'),
@@ -76,6 +76,7 @@ export const LOOK_OPTIONS = {
     o('fedora', 'Fedora'), o('cowboy', 'Cowboy hat'), o('tophat', 'Top hat'), o('hardhat', 'Hard hat'), o('chef', 'Chef hat'), o('wizard', 'Wizard hat'), o('pirate', 'Pirate hat'),
     o('santa', 'Santa hat'), o('party', 'Party hat'), o('propeller', 'Propeller cap'), o('crown', 'Crown'), o('flowercrown', 'Flower crown'), o('bow', 'Bow'), o('catears', 'Cat ears'),
     o('bunny', 'Bunny ears'), o('horns', 'Horns'), o('halo', 'Halo'), o('headphones', 'Headphones'), o('turban', 'Turban'), o('headwrap', 'Head wrap'), o('hijab', 'Hijab'),
+    o('sombrero', 'Sombrero'),
   ],
   glasses: [o('none', 'None'), o('wire', 'Wire'), o('round', 'Round'), o('thick', 'Thick'), o('shades', 'Shades'), o('aviator', 'Aviators'), o('monocle', 'Monocle'), o('eyepatch', 'Eye patch'), o('goggles', 'Goggles')],
   extras: [
@@ -195,7 +196,7 @@ export function randomLook(seed: number): Look {
     const e = id(O.extras);
     if (!extras.includes(e)) extras.push(e);
   }
-  const hats = O.hat.filter((h) => h.id !== 'none' && h.id !== 'party');     // the party hat is kept for birthdays
+  const hats = O.hat.filter((h) => h.id !== 'none' && h.id !== 'party' && h.id !== 'sombrero');     // the party hat is kept for birthdays (and the sombrero, added later, would have changed everyone's dice)
   return {
     body: rnd() < 0.4 ? 'medium' : id(O.body),
     height: rnd() < 0.4 ? 'medium' : id(O.height),

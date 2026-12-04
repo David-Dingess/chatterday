@@ -1,0 +1,120 @@
+/* The library (client/src/basement/library.tsx): the fire and its glow, the window, the grandfather clock, the secret
+   door, the ladder, the globe, the cat, the chess board small and large, a book pulled down, the plaque. */
+.library-fire, .library-glow, .library-window, .library-leads, .library-clock, .library-nook, .library-door, .library-ladder, .library-globe,
+.library-say, .library-cat, .library-zzz, .library-mini, .library-plate, .library-hot, .library-book, .library-panel { position: absolute; display: block; }
+.library-fire, .library-glow, .library-window, .library-leads, .library-clock, .library-nook, .library-door, .library-ladder, .library-globe, .library-say,
+.library-cat, .library-zzz, .library-mini, .library-plate { pointer-events: none; }
+.library-hot { cursor: pointer; }
+
+/* the fire: six frames along the sheet */
+.library-fire { background: url(/basement/library/fire.png) 0 0 no-repeat; image-rendering: pixelated; animation: lib-fire 0.75s steps(6) infinite; }
+@keyframes lib-fire { to { background-position-x: var(--to); } }
+.library-glow { border-radius: 50%; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 160, 70, 0.26), rgba(255, 120, 40, 0.09) 55%, transparent);
+  animation: lib-breathe 2.6s ease-in-out infinite alternate; }
+.library-glow.small { background: radial-gradient(closest-side, rgba(255, 190, 100, 0.4), rgba(255, 140, 50, 0.12) 60%, transparent); animation-duration: 0.9s; }
+@keyframes lib-breathe { from { transform: scale(0.95); opacity: 0.85; } 45% { opacity: 1; } 70% { opacity: 0.9; } to { transform: scale(1.04); opacity: 1; } }
+
+/* the window: the sky drawn in vectors, the leads laid over it */
+.library-window { image-rendering: pixelated; }
+.library-leads { background: url(/basement/library/leads.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+
+/* the secret door swings out into the room on its right-hand hinges, on the nook behind it */
+.library-nook { background: url(/basement/library/nook.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; animation: lib-nook 0.9s ease-out; }
+@keyframes lib-nook { from { filter: brightness(0.3); } to { filter: brightness(1); } }
+.library-door { background: url(/basement/library/door.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; transform-origin: 100% 50%;
+  transform: perspective(160px) rotateY(0deg); transition: transform 1.6s cubic-bezier(0.4, 0, 0.3, 1), filter 1.6s; }
+.library-door.open { transform: perspective(160px) rotateY(68deg); filter: brightness(0.7); }
+
+/* the ladder, the globe, the cat */
+.library-ladder { background: url(/basement/library/ladder.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.library-globe { background: url(/basement/library/globe.png) 0 0 no-repeat; image-rendering: pixelated; }
+.library-cat { width: 24px; height: 24px; background: url(/clubhouse/pets/tuhtuh.png) 0 -120px / 96px 168px no-repeat; image-rendering: pixelated; animation: lib-cat 4.8s steps(4) infinite; }
+.library-cat.petted { background-position-y: -144px; animation-duration: 1.6s; }
+@keyframes lib-cat { from { background-position-x: 0; } to { background-position-x: -96px; } }
+.library-zzz { font-family: VT323, monospace; font-size: 6px; font-weight: 400; line-height: 1; color: #f4ecd8; text-shadow: 0 0 1px #2a1a10; animation: lib-zzz 2.6s linear infinite; }
+@keyframes lib-zzz { from { transform: translate(0, 0); } to { transform: translate(-3px, -4px); } }
+.library-say { transform: translateX(-50%); font-size: 5.5px; font-weight: 800; line-height: 1; white-space: nowrap; padding: 1.5px 3px; border-radius: 1.5px;
+  background: #fbf4e2; color: #5a2a12; border: 0.5px solid #a8743e; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); animation: lib-say 6s linear forwards; }
+@keyframes lib-say { 0% { transform: translate(-50%, 2px); opacity: 0; } 6% { transform: translate(-50%, 0); opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
+
+/* the board on the table: the empty board as drawn, the men on it; the plaque */
+.library-mini { overflow: visible; background: url(/basement/library/miniboard.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.library-mini > i { position: absolute; display: block; }
+.library-minilit { background: rgba(255, 226, 110, 0.45); margin-top: 0; }
+.library-man { background: url(/basement/library/men.png) 0 0 no-repeat; background-size: 36px 5px; image-rendering: pixelated; }
+.library-plate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6px; font-family: VT323, monospace; font-weight: 400; line-height: 1;
+  color: #4a3008; white-space: nowrap; overflow: hidden; text-shadow: 0 0.3px 0 rgba(255, 240, 180, 0.6); }
+.library-plate span { font-size: 4.2px; letter-spacing: 0.6px; }
+.library-plate em { font-style: normal; font-size: 4.4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* a book pulled down: its title page, for a moment */
+.library-book { left: 50%; top: 9%; transform: translateX(-50%); width: 150px; padding: 5px 8px 6px; box-sizing: border-box; text-align: center; cursor: pointer;
+  background: linear-gradient(#fbf6e8, #efe4c8); color: #3a2414; border: 1px solid #8a5a32; border-radius: 2px;
+  box-shadow: 0 0 0 1px #fff8ec inset, 0 0 0 2.5px #6a1e1a, 0 5px 14px rgba(0, 0, 0, 0.5); animation: lib-book 0.35s ease-out; }
+.library-book.secret { box-shadow: 0 0 0 1px #fff8ec inset, 0 0 0 2.5px #b8902a, 0 0 12px rgba(255, 210, 120, 0.7), 0 5px 14px rgba(0, 0, 0, 0.5); }
+@keyframes lib-book { from { transform: translate(-50%, -6px) scale(0.92); opacity: 0; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
+.library-book b { display: block; font-family: VT323, monospace; font-size: 10px; font-weight: 400; line-height: 1.05; color: #6a1e1a; }
+.library-book span { display: block; margin: 1px 0 3px; font-size: 5px; font-style: italic; color: #7a5a3a; }
+.library-book p { margin: 0; font-size: 6px; line-height: 1.35; font-family: Georgia, 'Times New Roman', serif; }
+
+/* the standings */
+.library-panel { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 170px; padding: 5px 7px 6px; box-sizing: border-box; font-size: 6px; line-height: 1.35; color: #3a2414;
+  background: linear-gradient(#fbf4e6, #ecdcc0); border: 1px solid #8a5a32; border-radius: 3px; box-shadow: 0 0 0 1px #fff8ec inset, 0 4px 12px rgba(0, 0, 0, 0.45); cursor: pointer; }
+.library-panel h4 { margin: 0 0 3px; font-family: VT323, monospace; font-size: 11px; font-weight: 400; line-height: 1; color: #6a1e1a; text-align: center; letter-spacing: 0.5px; }
+.library-panel ol { margin: 0; padding: 0; list-style: none; }
+.library-panel li { display: flex; gap: 4px; align-items: baseline; padding: 0.5px 0; border-bottom: 0.5px dotted #c8a878; }
+.library-panel li em { font-style: normal; font-weight: 800; width: 8px; color: #a87a4a; }
+.library-panel li span { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-panel li b { font-family: VT323, monospace; font-size: 7.5px; font-weight: 400; color: #6a1e1a; }
+.library-panel li.me span { color: #1e5a3a; }
+.library-panel .tip { margin: 2px 0 0; font-size: 5.5px; color: #7a5a3a; }
+.library-panel .none { margin: 2px 0; color: #a87a4a; }
+
+/* chess, in the room's place (library.tsx Full: the house's .gr-overlay over the room's panel), scaled up to fill it */
+.main-view > .gr-overlay.library-full, .gr-overlay.library-full { background: radial-gradient(ellipse at 45% 45%, #2e3a24, #141a10 70%, #0a0d08); }
+.gr-overlay.library-full > .gr-box.library-fullbox { background: transparent; border: 0; box-shadow: none; padding: 8px; display: flex; flex-direction: column; }
+.library-fit { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.library-fitbox { position: relative; flex: none; }
+.library-fitin { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.library-cv { display: flex; gap: 8px; align-items: center; padding: 4px; color: #f4e6cc; font-size: 6px; user-select: none; }
+.library-cv-left { display: flex; flex-direction: column; gap: 2px; }
+.library-cv-right { width: 96px; display: flex; flex-direction: column; gap: 4px; align-self: stretch; padding-top: 2px; }
+.library-cv-right header { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.library-cv-right header b { font-family: VT323, monospace; font-size: 16px; font-weight: 400; line-height: 0.9; color: #f2c878; letter-spacing: 0.4px; }
+.library-cv button { font: inherit; font-size: 6px; font-weight: 700; color: #2a180c; background: linear-gradient(#f4d89a, #d8a860); border: 0.5px solid #7a4e28; border-radius: 1.5px; padding: 1px 4px; cursor: pointer; }
+.library-cv button.off { background: linear-gradient(#e8dcc8, #c8b898); }
+.library-cv button:disabled { opacity: 0.55; cursor: default; }
+.library-cv button:hover:not(:disabled) { filter: brightness(1.08); }
+.library-cv-side { display: flex; align-items: center; gap: 3px; height: 12px; padding: 0 3px; border-radius: 2px; background: rgba(0, 0, 0, 0.3); border: 0.5px solid rgba(184, 144, 62, 0.35); }
+.library-cv-side.turn { border-color: #f2c878; box-shadow: 0 0 3px rgba(242, 200, 120, 0.6); }
+.library-cv-side .nm { font-weight: 700; font-size: 6.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60px; }
+.library-cv-side .nm em { font-weight: 400; color: #b8a888; }
+.library-cv-taken { flex: 1; display: flex; flex-wrap: nowrap; overflow: hidden; height: 9px; align-items: center; }
+.library-cv-tk { position: relative; display: block; width: 10px; height: 10px; flex: none; }
+.library-cv-tk.small { width: 8px; height: 8px; margin-right: -2px; }
+.library-cv-side button { flex: none; padding: 0.5px 3px; font-size: 5.5px; }
+.library-cv-board { position: relative; background: url(/basement/library/board.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.library-cv-sq { position: absolute; cursor: default; }
+.library-cv-sq.last { background: rgba(255, 214, 80, 0.55); box-shadow: inset 0 0 0 1px rgba(255, 244, 170, 0.95), inset 0 0 0 2px rgba(120, 80, 10, 0.5); }
+.library-cv-sq.mine, .library-cv-sq.go, .library-cv-sq.hit { cursor: pointer; }
+.library-cv-sq.sel { background: rgba(255, 240, 160, 0.5); box-shadow: inset 0 0 0 1px #fff2a0; }
+.library-cv-sq.check { background: radial-gradient(closest-side, rgba(255, 70, 50, 0.95), rgba(200, 40, 20, 0.5) 60%, transparent 100%); box-shadow: inset 0 0 0 1px #ff5a40, inset 0 0 0 2px rgba(90, 10, 0, 0.6); animation: lib-check 0.7s steps(2) infinite; }
+@keyframes lib-check { 50% { box-shadow: inset 0 0 0 1px #ffd0a0, inset 0 0 0 2px #e83a20; } }
+.library-cv-sq.go::after { content: ''; position: absolute; left: 6px; top: 6px; width: 4px; height: 4px; background: rgba(24, 56, 24, 0.75); box-shadow: 0 0 0 1px rgba(255, 244, 210, 0.55); }
+.library-cv-sq.hit::after { content: ''; position: absolute; inset: 0; border: 1px solid rgba(20, 70, 20, 0.6); }
+.library-pc { position: absolute; inset: 0; display: block; background: url(/games/chess.png) 0 0 / 600% 200% no-repeat; image-rendering: pixelated; pointer-events: none; }
+.library-cv-sq.sel .library-pc { transform: translateY(-1px); }
+.library-cv-promo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px; padding: 4px 5px; border-radius: 2px;
+  background: #1e2a20; border: 1px solid #f2c878; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6); }
+.library-cv-promo span { font-weight: 700; margin-right: 2px; }
+.library-cv-promo button { position: relative; width: 18px; height: 18px; padding: 0; }
+.library-cv-status { margin: 0; min-height: 16px; font-size: 6.5px; line-height: 1.35; color: #fff2d8; }
+.library-cv-status strong { color: #ff8a6a; }
+.library-cv-log { flex: 1; min-height: 40px; max-height: 84px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.5px; padding: 2px 3px;
+  font-family: VT323, monospace; font-size: 7px; line-height: 1; color: #d8c8a0; background: rgba(0, 0, 0, 0.25); border-radius: 2px; }
+.library-cv-log em { color: #8a7a5a; }
+.library-cv-row { display: flex; flex-wrap: wrap; gap: 3px; }
+.library-cv-tip { margin: 0; font-size: 5px; line-height: 1.3; color: #a89878; }
+/* the players' own faces at their side of the board */
+.library-cv-face { display: block; flex: none; width: 11px; height: 11px; }
+.library-cv-face .avatar { display: block; border-radius: 1px; }

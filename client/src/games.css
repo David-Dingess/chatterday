@@ -24,7 +24,7 @@
 .g-suit.big { --su: calc(1px * (var(--k, 2) + 1)); }
 .g-quiet .g-suit, .g-chip .g-suit { --su: calc(1px * (var(--k, 2) - 1)); }
 .g-mark { --mu: calc(1px * (var(--k, 2) - 1)); display: inline-block; flex: none; width: calc(16 * var(--mu)); height: calc(16 * var(--mu)); background: currentColor; image-rendering: pixelated;
-  -webkit-mask: url(/games/marks.png) no-repeat calc(-16 * var(--i, 0) * var(--mu)) 0 / calc(320 * var(--mu)) calc(16 * var(--mu)); }
+  -webkit-mask: url(./game-marks.png) no-repeat calc(-16 * var(--i, 0) * var(--mu)) 0 / calc(528 * var(--mu)) calc(16 * var(--mu)); }
 
 /* ── a card ── */
 .g-card, .games-view button.g-card { position: relative; display: block; flex: none; width: calc(30 * var(--u)); height: calc(42 * var(--u)); padding: 0; overflow: hidden; text-align: left;

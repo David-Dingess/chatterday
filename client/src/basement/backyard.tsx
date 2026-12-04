@@ -27,7 +27,7 @@ import type { FitBody, FitLayout, FitPose, FitProps } from './index';
 import { COLS, deck, DIRS, LC, LH, LW, LX, LY, mow, mown, newLawn, ROWS, unitNow, unpack } from './lawn';
 import type { Dir, Lawn } from './lawn';
 import { daylight } from './outside.tsx';
-import { SeasonAir, useSceneArt } from '../season';
+import { OutdoorFall, SeasonAir, useSceneArt } from '../season';
 import { OutdoorDecor } from '../holidays/outdoor';
 import { LawnGames, lawnPose } from './lawngames.tsx';
 import { inPool } from './yard';
@@ -735,6 +735,7 @@ export function Room({ layout, mini }: FitProps) {
       <i className="cf-dusk" style={{ inset: -DUSK_OVER, opacity: dusk, zIndex: 2980, maskImage: holes, WebkitMaskImage: holes } as CSSProperties} />
       {/* the season in the air (client/src/season.tsx): leaves, pollen, fireflies, flurries; what lies on the ground goes under everybody (over the lawn) */}
       <SeasonAir scene="backyard" w={layout.w} h={layout.h} light={light} dusk={dusk} airZ={2981} groundZ={4} />
+      <OutdoorFall />
       {/* the holiday's decorations (client/src/holidays/outdoor.tsx), and a snowman while it snows */}
       <OutdoorDecor scene="backyard" seasons={(layout as { seasons?: string[] }).seasons} light={light} w={layout.w} h={layout.h} />
       {night > 0.3 && <i className="by-poolglow" style={{ left: px - 10, top: py - 6, width: pw + 20, height: ph + 12, zIndex: 2981, opacity: night * 0.75 }} />}

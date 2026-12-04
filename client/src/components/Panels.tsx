@@ -4,9 +4,18 @@ import { playSound } from '../sfx';
 import { send, setPrefs, toast, toggleFav, useStore } from '../store';
 import { Icon, Star, SureButton } from './ui';
 import { doubleTap } from '../touch';
+import type { Me } from '../types';
 
 // ───────── soundboard (bottom dock) ─────────
 // Sounds live on the server: whoever adds one, everybody gets the button.
+
+/** Uploads a clip as my own entrance or exit sound: not a button, nobody else can pick it, and it is mine at once. */
+export async function uploadOwnSound(file: File, which: 'entrance' | 'exit', name = file.name.replace(/\.[^.]+$/, '')) {
+  const f = await upload(file, 'sound');
+  const { me } = await api<{ me: Me }>('/sounds', { name: name.slice(0, 24), fileId: f.id, mine: which });
+  useStore.setState({ me });
+  toast(`“${name.slice(0, 24)}” is now your ${which} sound.`);
+}
 
 export function SoundDock() {
   const everySound = useStore((s) => s.sounds);
@@ -56,6 +65,13 @@ export function SoundDock() {
     } catch (e: any) { toast(e.message); }
     setBusy(false);
   }
+  // The same file as my own entrance or exit sound instead: just for me, not a button
+  async function saveMine(which: 'entrance' | 'exit') {
+    if (!draft) return;
+    setBusy(true);
+    try { await uploadOwnSound(draft.file, which, draft.name.trim() || which); setDraft(null); } catch (e: any) { toast(e.message); }
+    setBusy(false);
+  }
 
   const button = (s: (typeof sounds)[number]) => (
     <span key={s.id} className="sound">
@@ -68,9 +84,9 @@ export function SoundDock() {
     </span>
   );
 
-  if (!open) {
-    return <button className="dock closed" onClick={() => setPrefs({ dockOpen: true })}><Icon name="note" /> Soundboard · {sounds.length} <span><Icon name="up" size={12} /></span></button>;
-  }
+  // Opened and shut from my own row in the voice chat (the left panel), and by the X here. Shut, or out of the voice
+  // chat, there is nothing of it on the page: the room has the height.
+  if (!open || !inVoice) return null;
   return (
     <div className="dock">
       <div className="dock-grip" onPointerDown={grab} {...doubleTap(fit)} title="Drag to make the soundboard taller or shorter. Double-click to fit every sound." />
@@ -79,6 +95,8 @@ export function SoundDock() {
           <input autoFocus maxLength={24} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} aria-label="Name"
             onKeyDown={(e) => { if (e.key === 'Enter' && draft.name.trim()) void save(); }} />
           <button className="primary" disabled={busy || !draft.name.trim()} onClick={save}>{busy ? 'Adding…' : 'Add for everyone'}</button>
+          <button disabled={busy} title="Plays for everyone in voice when you join. Not a soundboard button." onClick={() => void saveMine('entrance')}>My entrance sound</button>
+          <button disabled={busy} title="Plays for the people you leave behind in voice. Not a soundboard button." onClick={() => void saveMine('exit')}>My exit sound</button>
           <button onClick={() => setDraft(null)}>Cancel</button>
         </div>
       ) : (
@@ -92,13 +110,14 @@ export function SoundDock() {
       {/* the right-hand column: what it is, then the volume, then the buttons, each on its own line, so the sounds have
           all the width there is */}
       <div className="dock-side">
+        <button className="icon dock-x" title="Close the soundboard" onClick={() => setPrefs({ dockOpen: false })}><Icon name="close" /></button>
         <b>Soundboard</b>
-        <small>{inVoice ? 'Everyone in voice hears it' : 'Only you hear it until you join voice'}</small>
+        <small>Everyone in voice hears it</small>
         <label className="dock-vol" title="Soundboard volume (just for you)"><Icon name="speaker" />
           <input type="range" min={0} max={1} step={0.02} value={soundVol} onChange={(e) => setPrefs({ soundVol: Number(e.target.value) })} />
         </label>
         <div className="dock-tools">
-        <label className="btn" title="Add a sound for the whole group"><Icon name="plus" />Add
+        <label className="btn" title="Add a sound for the whole group, or as your own entrance or exit sound"><Icon name="plus" />Add
           <input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" hidden onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) setDraft({ file, name: file.name.replace(/\.[^.]+$/, '').slice(0, 24), emoji: 'note' });
@@ -106,7 +125,6 @@ export function SoundDock() {
           }} />
         </label>
         {sounds.length > 0 && <button className={editing ? 'primary' : ''} onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit'}</button>}
-        <button className="icon" title="Hide the soundboard" onClick={() => setPrefs({ dockOpen: false })}><Icon name="down" /></button>
         </div>
       </div>
     </div>
